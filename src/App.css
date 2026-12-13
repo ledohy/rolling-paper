@@ -80,3 +80,9 @@
   text-align: center;
   color: var(--color-primary-dark);
 }
+
+.message-actions {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}

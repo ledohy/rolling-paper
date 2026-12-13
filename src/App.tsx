@@ -8,7 +8,17 @@ import {
   signOut,
   type User,
 } from 'firebase/auth'
-import { addDoc, collection, doc, getDoc, getDocs, orderBy, query } from 'firebase/firestore'
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  orderBy,
+  query,
+  updateDoc,
+} from 'firebase/firestore'
 import { auth, db } from '@/firebase'
 import { formatRemaining } from '@/lib/countdown'
 import './App.css'
@@ -67,6 +77,21 @@ function App() {
       query(collection(db, 'boards', boardIdFromUrl, 'messages'), orderBy('createdAt')),
     )
     setMessages(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Message, 'id'>) })))
+  }
+
+  const editMessage = async (m: Message) => {
+    if (!boardIdFromUrl) return
+    const next = window.prompt('메시지 수정', m.content)
+    if (next === null) return
+    await updateDoc(doc(db, 'boards', boardIdFromUrl, 'messages', m.id), { content: next })
+    await loadMessages()
+  }
+
+  const removeMessage = async (m: Message) => {
+    if (!boardIdFromUrl) return
+    if (!window.confirm('메시지를 삭제할까요?')) return
+    await deleteDoc(doc(db, 'boards', boardIdFromUrl, 'messages', m.id))
+    await loadMessages()
   }
 
   const revealTime = board ? new Date(board.revealAt).getTime() : 0
@@ -160,6 +185,12 @@ function App() {
                     <article key={m.id} className="message">
                       <p>{m.content}</p>
                       <small>From. {m.authorName}</small>
+                      {m.authorId === user?.uid && (
+                        <div className="message-actions">
+                          <button onClick={() => editMessage(m)}>수정</button>
+                          <button onClick={() => removeMessage(m)}>삭제</button>
+                        </div>
+                      )}
                     </article>
                   ))}
               </div>
