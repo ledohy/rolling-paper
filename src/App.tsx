@@ -8,13 +8,20 @@ import {
   signOut,
   type User,
 } from 'firebase/auth'
-import { auth } from '@/firebase'
+import { addDoc, collection } from 'firebase/firestore'
+import { auth, db } from '@/firebase'
 import './App.css'
 
 function App() {
   const [user, setUser] = useState<User | null>(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+
+  // 롤링페이퍼 만들기 폼
+  const [title, setTitle] = useState('')
+  const [recipientName, setRecipientName] = useState('')
+  const [revealAt, setRevealAt] = useState('') // 예: 2026-12-25 18:00
+  const [createdBoardId, setCreatedBoardId] = useState<string | null>(null)
 
   useEffect(() => {
     return onAuthStateChanged(auth, (u) => setUser(u))
@@ -30,6 +37,21 @@ function App() {
 
   const signUpWithEmail = async () => {
     await createUserWithEmailAndPassword(auth, email, password)
+  }
+
+  const createBoard = async () => {
+    if (!user) return
+    const ref = await addDoc(collection(db, 'boards'), {
+      ownerId: user.uid,
+      title,
+      recipientName,
+      revealAt,
+      createdAt: new Date(),
+    })
+    setCreatedBoardId(ref.id)
+    setTitle('')
+    setRecipientName('')
+    setRevealAt('')
   }
 
   return (
@@ -57,7 +79,26 @@ function App() {
         )}
       </header>
       <main>
-        <p>준비 중입니다.</p>
+        {user ? (
+          <section className="card">
+            <h2>새 롤링페이퍼 만들기</h2>
+            <input placeholder="제목" value={title} onChange={(e) => setTitle(e.target.value)} />
+            <input
+              placeholder="받는 사람 이름"
+              value={recipientName}
+              onChange={(e) => setRecipientName(e.target.value)}
+            />
+            <input
+              placeholder="공개 시각 (예: 2026-12-25 18:00)"
+              value={revealAt}
+              onChange={(e) => setRevealAt(e.target.value)}
+            />
+            <button onClick={createBoard}>만들기</button>
+            {createdBoardId && <p>만들었어요! 아이디: {createdBoardId}</p>}
+          </section>
+        ) : (
+          <p>로그인하면 롤링페이퍼를 만들 수 있어요.</p>
+        )}
       </main>
     </div>
   )
