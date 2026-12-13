@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import {
+  createUserWithEmailAndPassword,
   GoogleAuthProvider,
   onAuthStateChanged,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
   type User,
@@ -11,6 +13,8 @@ import './App.css'
 
 function App() {
   const [user, setUser] = useState<User | null>(null)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
 
   useEffect(() => {
     return onAuthStateChanged(auth, (u) => setUser(u))
@@ -18,6 +22,14 @@ function App() {
 
   const loginWithGoogle = async () => {
     await signInWithPopup(auth, new GoogleAuthProvider())
+  }
+
+  const loginWithEmail = async () => {
+    await signInWithEmailAndPassword(auth, email, password)
+  }
+
+  const signUpWithEmail = async () => {
+    await createUserWithEmailAndPassword(auth, email, password)
   }
 
   return (
@@ -30,7 +42,18 @@ function App() {
             <button onClick={() => signOut(auth)}>로그아웃</button>
           </div>
         ) : (
-          <button onClick={loginWithGoogle}>Google로 로그인</button>
+          <div className="header-login">
+            <input placeholder="이메일" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input
+              placeholder="비밀번호"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <button onClick={loginWithEmail}>로그인</button>
+            <button onClick={signUpWithEmail}>회원가입</button>
+            <button onClick={loginWithGoogle}>Google로 로그인</button>
+          </div>
         )}
       </header>
       <main>
