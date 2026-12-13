@@ -8,7 +8,7 @@ import {
   signOut,
   type User,
 } from 'firebase/auth'
-import { addDoc, collection, doc, getDoc } from 'firebase/firestore'
+import { addDoc, collection, doc, getDoc, getDocs, orderBy, query } from 'firebase/firestore'
 import { auth, db } from '@/firebase'
 import './App.css'
 
@@ -18,6 +18,13 @@ type Board = {
   title: string
   recipientName: string
   revealAt: string
+}
+
+type Message = {
+  id: string
+  authorId: string
+  authorName: string
+  content: string
 }
 
 // 주소에 ?board=아이디 가 있으면 그 롤링페이퍼 화면을 보여준다
@@ -36,6 +43,8 @@ function App() {
 
   // 롤링페이퍼 보기
   const [board, setBoard] = useState<Board | null>(null)
+  const [messages, setMessages] = useState<Message[]>([])
+  const [content, setContent] = useState('')
 
   useEffect(() => {
     return onAuthStateChanged(auth, (u) => setUser(u))
@@ -48,7 +57,28 @@ function App() {
         setBoard({ id: snap.id, ...(snap.data() as Omit<Board, 'id'>) })
       }
     })
+    loadMessages()
   }, [])
+
+  const loadMessages = async () => {
+    if (!boardIdFromUrl) return
+    const snap = await getDocs(
+      query(collection(db, 'boards', boardIdFromUrl, 'messages'), orderBy('createdAt')),
+    )
+    setMessages(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Message, 'id'>) })))
+  }
+
+  const writeMessage = async () => {
+    if (!user || !boardIdFromUrl) return
+    if (!content) return
+    await addDoc(collection(db, 'boards', boardIdFromUrl, 'messages'), {
+      authorId: user.uid,
+      authorName: user.displayName ?? user.email,
+      content,
+      createdAt: new Date(),
+    })
+    setContent('')
+  }
 
   const loginWithGoogle = async () => {
     await signInWithPopup(auth, new GoogleAuthProvider())
@@ -108,6 +138,28 @@ function App() {
               <h2>{board.title}</h2>
               <p>To. {board.recipientName}</p>
               <p>공개 시각: {board.revealAt}</p>
+
+              <div className="messages">
+                {messages.map((m) => (
+                  <article key={m.id} className="message">
+                    <p>{m.content}</p>
+                    <small>From. {m.authorName}</small>
+                  </article>
+                ))}
+              </div>
+
+              {user ? (
+                <div className="write">
+                  <textarea
+                    placeholder="메시지를 남겨주세요"
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
+                  />
+                  <button onClick={writeMessage}>남기기</button>
+                </div>
+              ) : (
+                <p>로그인하면 메시지를 남길 수 있어요.</p>
+              )}
             </section>
           ) : (
             <p>불러오는 중...</p>
