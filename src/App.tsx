@@ -18,6 +18,7 @@ import {
   orderBy,
   query,
   updateDoc,
+  where,
 } from 'firebase/firestore'
 import { auth, db } from '@/firebase'
 import { formatRemaining } from '@/lib/countdown'
@@ -54,6 +55,7 @@ function App() {
   const [recipientName, setRecipientName] = useState('')
   const [revealAt, setRevealAt] = useState('') // 예: 2026-12-25 18:00
   const [createdBoardId, setCreatedBoardId] = useState<string | null>(null)
+  const [myBoards, setMyBoards] = useState<Board[]>([])
 
   // 롤링페이퍼 보기
   const [board, setBoard] = useState<Board | null>(null)
@@ -126,6 +128,13 @@ function App() {
   const signUpWithEmail = async () => {
     await createUserWithEmailAndPassword(auth, email, password)
   }
+
+  useEffect(() => {
+    if (!user) return
+    getDocs(query(collection(db, 'boards'), where('ownerId', '==', user.uid))).then((snap) => {
+      setMyBoards(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Board, 'id'>) })))
+    })
+  }, [user, createdBoardId])
 
   const createBoard = async () => {
     if (!user) return
@@ -251,9 +260,22 @@ function App() {
               </p>
             )}
           </section>
-        ) : (
-          <p>로그인하면 롤링페이퍼를 만들 수 있어요.</p>
+        ) : null}
+
+        {!boardIdFromUrl && user && (
+          <section className="card">
+            <h2>내가 만든 롤링페이퍼</h2>
+            <ul>
+              {myBoards.map((b) => (
+                <li key={b.id}>
+                  <a href={`?board=${b.id}`}>{b.title}</a> · To. {b.recipientName} · {b.revealAt}
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
+
+        {!boardIdFromUrl && !user && <p>로그인하면 롤링페이퍼를 만들 수 있어요.</p>}
       </main>
     </div>
   )
