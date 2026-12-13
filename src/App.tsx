@@ -36,7 +36,10 @@ type Message = {
   authorId: string
   authorName: string
   content: string
+  color?: string
 }
+
+const COLORS = ['#fff6d6', '#ffe1e1', '#dff3e4', '#dfeeff', '#efe4ff']
 
 // 주소에 ?board=아이디 가 있으면 그 롤링페이퍼 화면을 보여준다
 const boardIdFromUrl = new URLSearchParams(window.location.search).get('board')
@@ -56,6 +59,7 @@ function App() {
   const [board, setBoard] = useState<Board | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [content, setContent] = useState('')
+  const [color, setColor] = useState(COLORS[0])
 
   useEffect(() => {
     return onAuthStateChanged(auth, (u) => setUser(u))
@@ -104,6 +108,7 @@ function App() {
       authorId: user.uid,
       authorName: user.displayName ?? user.email,
       content,
+      color,
       createdAt: new Date(),
     })
     setContent('')
@@ -182,7 +187,7 @@ function App() {
                 {messages
                   .filter((m) => isRevealed || m.authorId === user?.uid)
                   .map((m) => (
-                    <article key={m.id} className="message">
+                    <article key={m.id} className="message" style={{ background: m.color }}>
                       <p>{m.content}</p>
                       <small>From. {m.authorName}</small>
                       {m.authorId === user?.uid && (
@@ -202,6 +207,17 @@ function App() {
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                   />
+                  <div className="color-picker">
+                    {COLORS.map((c) => (
+                      <button
+                        key={c}
+                        className={c === color ? 'color selected' : 'color'}
+                        style={{ background: c }}
+                        onClick={() => setColor(c)}
+                        aria-label={`색상 ${c}`}
+                      />
+                    ))}
+                  </div>
                   <button onClick={writeMessage}>남기기</button>
                 </div>
               ) : (
