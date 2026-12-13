@@ -8,9 +8,20 @@ import {
   signOut,
   type User,
 } from 'firebase/auth'
-import { addDoc, collection } from 'firebase/firestore'
+import { addDoc, collection, doc, getDoc } from 'firebase/firestore'
 import { auth, db } from '@/firebase'
 import './App.css'
+
+type Board = {
+  id: string
+  ownerId: string
+  title: string
+  recipientName: string
+  revealAt: string
+}
+
+// 주소에 ?board=아이디 가 있으면 그 롤링페이퍼 화면을 보여준다
+const boardIdFromUrl = new URLSearchParams(window.location.search).get('board')
 
 function App() {
   const [user, setUser] = useState<User | null>(null)
@@ -23,8 +34,20 @@ function App() {
   const [revealAt, setRevealAt] = useState('') // 예: 2026-12-25 18:00
   const [createdBoardId, setCreatedBoardId] = useState<string | null>(null)
 
+  // 롤링페이퍼 보기
+  const [board, setBoard] = useState<Board | null>(null)
+
   useEffect(() => {
     return onAuthStateChanged(auth, (u) => setUser(u))
+  }, [])
+
+  useEffect(() => {
+    if (!boardIdFromUrl) return
+    getDoc(doc(db, 'boards', boardIdFromUrl)).then((snap) => {
+      if (snap.exists()) {
+        setBoard({ id: snap.id, ...(snap.data() as Omit<Board, 'id'>) })
+      }
+    })
   }, [])
 
   const loginWithGoogle = async () => {
@@ -79,7 +102,17 @@ function App() {
         )}
       </header>
       <main>
-        {user ? (
+        {boardIdFromUrl ? (
+          board ? (
+            <section className="card">
+              <h2>{board.title}</h2>
+              <p>To. {board.recipientName}</p>
+              <p>공개 시각: {board.revealAt}</p>
+            </section>
+          ) : (
+            <p>불러오는 중...</p>
+          )
+        ) : user ? (
           <section className="card">
             <h2>새 롤링페이퍼 만들기</h2>
             <input placeholder="제목" value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -94,7 +127,14 @@ function App() {
               onChange={(e) => setRevealAt(e.target.value)}
             />
             <button onClick={createBoard}>만들기</button>
-            {createdBoardId && <p>만들었어요! 아이디: {createdBoardId}</p>}
+            {createdBoardId && (
+              <p>
+                만들었어요! 이 링크를 공유하세요:{' '}
+                <a href={`?board=${createdBoardId}`}>
+                  {window.location.origin}/?board={createdBoardId}
+                </a>
+              </p>
+            )}
           </section>
         ) : (
           <p>로그인하면 롤링페이퍼를 만들 수 있어요.</p>
