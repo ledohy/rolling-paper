@@ -10,6 +10,7 @@ import {
 } from 'firebase/auth'
 import { addDoc, collection, doc, getDoc, getDocs, orderBy, query } from 'firebase/firestore'
 import { auth, db } from '@/firebase'
+import { formatRemaining } from '@/lib/countdown'
 import './App.css'
 
 type Board = {
@@ -67,6 +68,9 @@ function App() {
     )
     setMessages(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Message, 'id'>) })))
   }
+
+  const revealTime = board ? new Date(board.revealAt).getTime() : 0
+  const isRevealed = Date.now() >= revealTime
 
   const writeMessage = async () => {
     if (!user || !boardIdFromUrl) return
@@ -140,13 +144,24 @@ function App() {
               <p>To. {board.recipientName}</p>
               <p>공개 시각: {board.revealAt}</p>
 
+              {!isRevealed && (
+                <div className="sealed">
+                  <p>
+                    {messages.length}개의 메시지가 공개를 기다리고 있어요 ·{' '}
+                    {formatRemaining(revealTime - Date.now())} 남음
+                  </p>
+                </div>
+              )}
+
               <div className="messages">
-                {messages.map((m) => (
-                  <article key={m.id} className="message">
-                    <p>{m.content}</p>
-                    <small>From. {m.authorName}</small>
-                  </article>
-                ))}
+                {messages
+                  .filter((m) => isRevealed || m.authorId === user?.uid)
+                  .map((m) => (
+                    <article key={m.id} className="message">
+                      <p>{m.content}</p>
+                      <small>From. {m.authorName}</small>
+                    </article>
+                  ))}
               </div>
 
               {user ? (

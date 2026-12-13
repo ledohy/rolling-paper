@@ -72,3 +72,11 @@
 .write textarea {
   min-height: 100px;
 }
+
+.sealed {
+  padding: 16px;
+  border: 1px dashed var(--color-primary);
+  border-radius: var(--radius);
+  text-align: center;
+  color: var(--color-primary-dark);
+}
