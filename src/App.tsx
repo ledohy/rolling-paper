@@ -6,6 +6,7 @@ import {
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
+  updateProfile,
   type User,
 } from 'firebase/auth'
 import {
@@ -49,6 +50,7 @@ function App() {
   const [user, setUser] = useState<User | null>(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [nickname, setNickname] = useState('')
 
   // 롤링페이퍼 만들기 폼
   const [title, setTitle] = useState('')
@@ -126,7 +128,9 @@ function App() {
   }
 
   const signUpWithEmail = async () => {
-    await createUserWithEmailAndPassword(auth, email, password)
+    const cred = await createUserWithEmailAndPassword(auth, email, password)
+    await updateProfile(cred.user, { displayName: nickname || (email.split('@')[0] ?? '') })
+    setUser({ ...cred.user })
   }
 
   useEffect(() => {
@@ -168,6 +172,11 @@ function App() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+            />
+            <input
+              placeholder="닉네임 (회원가입 시)"
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value)}
             />
             <button onClick={loginWithEmail}>로그인</button>
             <button onClick={signUpWithEmail}>회원가입</button>
