@@ -78,6 +78,7 @@ function App() {
       createdAt: new Date(),
     })
     setContent('')
+    await loadMessages()
   }
 
   const loginWithGoogle = async () => {
