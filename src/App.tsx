@@ -1,6 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { Header } from '@/components/Header'
-import { HomePage } from '@/pages/HomePage'
+import { LegacyBoardRedirect } from '@/components/LegacyBoardRedirect'
 import { BoardPage } from '@/pages/BoardPage'
 import './App.css'
 
@@ -11,7 +11,7 @@ function App() {
         <Header />
         <main>
           <Routes>
-            <Route path="/" element={<HomePage />} />
+            <Route path="/" element={<LegacyBoardRedirect />} />
             <Route path="/b/:boardId" element={<BoardPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
