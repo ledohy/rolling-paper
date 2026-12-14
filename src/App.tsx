@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { Header } from '@/components/Header'
 import { AuthGate } from '@/components/AuthGate'
+import { OfflineBanner } from '@/components/OfflineBanner'
 import { LegacyBoardRedirect } from '@/components/LegacyBoardRedirect'
 import { BoardPage } from '@/pages/BoardPage'
 import { CreateBoardPage } from '@/pages/CreateBoardPage'
@@ -15,6 +16,7 @@ function App() {
   return (
     <BrowserRouter>
       <div className="app">
+        <OfflineBanner />
         <Header />
         <main>
           <AuthGate>
