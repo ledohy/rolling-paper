@@ -45,10 +45,34 @@
   font-size: 1.1rem;
 }
 
-.messages {
+.layout-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 12px;
+}
+
+.layout-masonry {
+  columns: 220px;
+  column-gap: 12px;
+}
+
+.layout-masonry .message {
+  display: inline-block;
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.layout-scatter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 20px;
+  padding: 16px 0;
+}
+
+.layout-scatter .message {
+  width: 220px;
+  box-shadow: 0 4px 12px rgba(80, 50, 30, 0.15);
 }
 
 .message {

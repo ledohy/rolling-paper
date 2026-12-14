@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import type { Message } from '@/domain/message'
 
 type Props = {
@@ -5,11 +6,13 @@ type Props = {
   editable: boolean
   onEdit: (message: Message) => void
   onDelete: (message: Message) => void
+  /** 배치 전략이 정해주는 위치·회전 */
+  style?: CSSProperties
 }
 
-export function MessageCard({ message, editable, onEdit, onDelete }: Props) {
+export function MessageCard({ message, editable, onEdit, onDelete, style }: Props) {
   return (
-    <article className="message" style={{ background: message.color }}>
+    <article className="message" style={{ ...style, background: message.color }}>
       <p>{message.content}</p>
       <small>From. {message.authorName}</small>
       {editable && (

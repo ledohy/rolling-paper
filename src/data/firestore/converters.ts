@@ -5,7 +5,7 @@ import {
   type QueryDocumentSnapshot,
   type SnapshotOptions,
 } from 'firebase/firestore'
-import type { Board } from '@/domain/board'
+import { LAYOUT_KINDS, type Board, type LayoutKind } from '@/domain/board'
 import { DEFAULT_MESSAGE_COLOR, type Message } from '@/domain/message'
 
 /**
@@ -41,6 +41,9 @@ export function boardFromData(id: string, data: DocumentData): Board {
     revealAt: toDate(data.revealAt),
     messageCount: toCount(data.messageCount),
     status: data.status === 'archived' ? 'archived' : 'active',
+    layout: (LAYOUT_KINDS as readonly string[]).includes(data.layout)
+      ? (data.layout as LayoutKind)
+      : 'grid',
     createdAt: toDate(data.createdAt),
   }
 }
@@ -66,6 +69,7 @@ export const boardConverter: FirestoreDataConverter<Board> = {
       revealAt: board.revealAt instanceof Date ? Timestamp.fromDate(board.revealAt) : null,
       messageCount: board.messageCount,
       status: board.status,
+      layout: board.layout,
     }
   },
   fromFirestore(snapshot: QueryDocumentSnapshot, options?: SnapshotOptions) {

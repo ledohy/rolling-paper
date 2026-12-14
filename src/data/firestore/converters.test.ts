@@ -30,6 +30,7 @@ describe('boardFromData', () => {
       revealAt: null,
       messageCount: 0,
       status: 'active',
+      layout: 'grid',
       createdAt: null,
     })
   })

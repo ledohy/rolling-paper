@@ -11,6 +11,7 @@ const board = (extra: Partial<Board> = {}): Board => ({
   revealAt: new Date('2026-12-25T00:00:00Z'),
   messageCount: 0,
   status: 'active',
+  layout: 'grid',
   createdAt: null,
   ...extra,
 })

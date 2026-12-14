@@ -8,7 +8,14 @@ export class InMemoryBoardRepository implements BoardRepository {
 
   async create(input: NewBoard): Promise<string> {
     const id = `board-${++this.seq}`
-    this.boards.set(id, { id, ...input, messageCount: 0, status: 'active', createdAt: new Date() })
+    this.boards.set(id, {
+      id,
+      ...input,
+      messageCount: 0,
+      status: 'active',
+      layout: 'grid',
+      createdAt: new Date(),
+    })
     return id
   }
 

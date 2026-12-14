@@ -7,6 +7,7 @@ import { boardService } from '@/services'
 import { toErrorMessage } from '@/lib/errorMessage'
 import { useNow } from '@/lib/useNow'
 import { boardStateOf } from '@/domain/boardState'
+import { layoutOf } from '@/features/layout/layoutStrategies'
 import { BoardHeader } from '@/components/board/BoardHeader'
 import { SealedBanner } from '@/components/board/SealedBanner'
 import { MessageCard } from '@/components/board/MessageCard'
@@ -70,6 +71,7 @@ export function BoardPage() {
     await run(() => boardService.deleteMessage(user, board, m))
   }
 
+  const layout = layoutOf(board?.layout)
   const revealTime = board?.revealAt?.getTime() ?? Number.POSITIVE_INFINITY
 
   const writeMessage = async (input: { content: string; color: string }) => {
@@ -98,10 +100,11 @@ export function BoardPage() {
         <SealedBanner messageCount={board.messageCount} remainingMs={revealTime - now.getTime()} />
       )}
 
-      <div className="messages">
-        {messages.map((m) => (
+      <div className={`messages ${layout.containerClass}`}>
+        {messages.map((m, i) => (
           <MessageCard
             key={m.id}
+            style={layout.cardStyle(m, i)}
             message={m}
             editable={m.authorId === user?.uid}
             onEdit={editMessage}
