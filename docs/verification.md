@@ -4,9 +4,9 @@
 
 | 종류             | 명령                                                    | 범위                                                         | 결과                                |
 | ---------------- | ------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------- |
-| 단위·화면 테스트 | `npm test`                                              | 19개 파일, 71건 (domain·services·data·features·lib·화면 3개) | ✅ 전체 통과                        |
+| 단위·화면 테스트 | `npm test`                                              | 19개 파일, 75건 (domain·services·data·features·lib·화면 3개) | ✅ 전체 통과                        |
 | 커버리지         | `npm run coverage`                                      | domain·services·data·features·lib                            | 문장 75.8% · 분기 78.1% · 줄 79.0%  |
-| 보안 규칙        | `npm run test:rules`                                    | 에뮬레이터, 26건 ([security.md](security.md#검증))           | CI `security-rules` 잡 결과 기록: ☐ |
+| 보안 규칙        | `npm run test:rules`                                    | 에뮬레이터, 28건 ([security.md](security.md#검증))           | CI `security-rules` 잡 결과 기록: ☐ |
 | 정적 검사        | `npm run lint`, `npm run format:check`, `npm run build` | 전체                                                         | ✅ 경고 0                           |
 
 GitHub Actions(`.github/workflows/ci.yml`)가 PR·main 푸시마다 위 검사를 실행한다.
