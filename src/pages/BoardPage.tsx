@@ -5,6 +5,8 @@ import type { Board } from '@/domain/board'
 import type { Message } from '@/domain/message'
 import { boardService } from '@/services'
 import { toErrorMessage } from '@/lib/errorMessage'
+import { useNow } from '@/lib/useNow'
+import { boardStateOf } from '@/domain/boardState'
 import { BoardHeader } from '@/components/board/BoardHeader'
 import { SealedBanner } from '@/components/board/SealedBanner'
 import { MessageCard } from '@/components/board/MessageCard'
@@ -30,7 +32,9 @@ export function BoardPage() {
     )
   }, [boardId])
 
-  const state = board ? boardService.stateOf(board) : null
+  // 시계를 구독해 공개 시각이 지나는 순간 상태가 바뀌고, 메시지 구독 범위도 다시 정해진다
+  const now = useNow()
+  const state = board ? boardStateOf(board, now) : null
   const isRevealed = state?.kind === 'revealed'
 
   // 읽을 수 있는 범위의 메시지만 실시간 구독 (공개 전 참여자는 내 메시지만)
@@ -91,7 +95,7 @@ export function BoardPage() {
       <span className={`badge badge-${state?.kind}`}>{state?.label}</span>
 
       {state?.kind === 'sealed' && (
-        <SealedBanner messageCount={board.messageCount} remainingMs={revealTime - Date.now()} />
+        <SealedBanner messageCount={board.messageCount} remainingMs={revealTime - now.getTime()} />
       )}
 
       <div className="messages">
