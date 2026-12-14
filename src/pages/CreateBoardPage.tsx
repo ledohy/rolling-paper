@@ -1,54 +1,157 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth/useAuth'
 import { boardService } from '@/services'
 import { toErrorMessage } from '@/lib/errorMessage'
+import { clock } from '@/lib/clock'
+import { formatDateTime, fromLocalInputValue, toLocalInputValue } from '@/lib/date'
+import { BoardDraftBuilder, REVEAL_PRESETS, type DraftStep } from '@/domain/BoardDraftBuilder'
+
+const STEP_TITLES: Record<DraftStep, string> = {
+  1: '누구에게 보낼까요?',
+  2: '언제 열어볼까요?',
+  3: '이대로 만들까요?',
+}
 
 export function CreateBoardPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
 
-  const [title, setTitle] = useState('')
+  const [step, setStep] = useState<DraftStep>(1)
   const [recipientName, setRecipientName] = useState('')
-  const [revealAt, setRevealAt] = useState('') // datetime-local 값: 2026-12-25T18:00
+  const [title, setTitle] = useState('')
+  const [revealAt, setRevealAt] = useState<Date | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  // 입력값이 바뀔 때마다 Builder를 새로 조립해 단계 검사와 최종 값을 얻는다
+  const builder = useMemo(
+    () =>
+      new BoardDraftBuilder(() => clock.now())
+        .withRecipient(recipientName)
+        .withTitle(title)
+        .withRevealAt(revealAt),
+    [recipientName, title, revealAt],
+  )
 
   if (!user) return <Navigate to="/" replace />
 
-  const createBoard = async () => {
+  const goNext = () => {
+    const problem = builder.problemAt(step)
+    if (problem) {
+      setError(problem)
+      return
+    }
+    setError(null)
+    setStep((s) => (s < 3 ? ((s + 1) as DraftStep) : s))
+  }
+
+  const goBack = () => {
+    setError(null)
+    setStep((s) => (s > 1 ? ((s - 1) as DraftStep) : s))
+  }
+
+  const create = async () => {
     try {
+      setSaving(true)
       setError(null)
-      const id = await boardService.createBoard(user, {
-        title,
-        recipientName,
-        revealAt: revealAt ? new Date(revealAt) : null,
-      })
-      // 만든 뒤에는 바로 그 롤링페이퍼로 이동해 링크를 공유할 수 있게 한다
+      const draft = builder.build()
+      const id = await boardService.createBoard(user, draft)
       navigate(`/b/${id}`)
     } catch (e) {
-      setError(toErrorMessage(e))
+      setError(e instanceof Error && !('code' in e) ? e.message : toErrorMessage(e))
+    } finally {
+      setSaving(false)
     }
   }
 
   return (
-    <section className="card">
-      <h2>새 롤링페이퍼 만들기</h2>
-      <input placeholder="제목" value={title} onChange={(e) => setTitle(e.target.value)} />
-      <input
-        placeholder="받는 사람 이름"
-        value={recipientName}
-        onChange={(e) => setRecipientName(e.target.value)}
-      />
-      <label>
-        공개 시각
-        <input
-          type="datetime-local"
-          value={revealAt}
-          onChange={(e) => setRevealAt(e.target.value)}
-        />
-      </label>
+    <section className="card wizard">
+      <p className="wizard-step">{step} / 3</p>
+      <h2>{STEP_TITLES[step]}</h2>
+
+      {step === 1 && (
+        <>
+          <label>
+            받는 사람
+            <input
+              placeholder="예: 동현"
+              value={recipientName}
+              onChange={(e) => setRecipientName(e.target.value)}
+              autoFocus
+            />
+          </label>
+          <label>
+            제목 (비워두면 자동으로 만들어요)
+            <input
+              placeholder={builder.effectiveTitle() || '예: 졸업 축하해!'}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </label>
+        </>
+      )}
+
+      {step === 2 && (
+        <>
+          <div className="presets">
+            {REVEAL_PRESETS.map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                onClick={() =>
+                  setRevealAt(
+                    new BoardDraftBuilder(() => clock.now())
+                      .withRevealPreset(p.key)
+                      .currentRevealAt(),
+                  )
+                }
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <label>
+            직접 고르기
+            <input
+              type="datetime-local"
+              value={toLocalInputValue(revealAt)}
+              onChange={(e) => setRevealAt(fromLocalInputValue(e.target.value))}
+            />
+          </label>
+          {revealAt && <p className="muted">{formatDateTime(revealAt)}에 열려요.</p>}
+        </>
+      )}
+
+      {step === 3 && (
+        <dl className="summary">
+          <dt>받는 사람</dt>
+          <dd>{recipientName.trim()}</dd>
+          <dt>제목</dt>
+          <dd>{builder.effectiveTitle()}</dd>
+          <dt>공개 시각</dt>
+          <dd>{formatDateTime(revealAt)}</dd>
+        </dl>
+      )}
+
       {error && <p className="error">{error}</p>}
-      <button onClick={createBoard}>만들기</button>
+
+      <div className="wizard-actions">
+        {step > 1 && (
+          <button type="button" onClick={goBack}>
+            이전
+          </button>
+        )}
+        {step < 3 ? (
+          <button type="button" className="primary" onClick={goNext}>
+            다음
+          </button>
+        ) : (
+          <button type="button" className="primary" onClick={create} disabled={saving}>
+            {saving ? '만드는 중...' : '만들기'}
+          </button>
+        )}
+      </div>
     </section>
   )
 }
