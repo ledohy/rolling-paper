@@ -13,7 +13,7 @@ export class InMemoryBoardRepository implements BoardRepository {
       ...input,
       messageCount: 0,
       status: 'active',
-      layout: 'grid',
+      layout: input.layout ?? 'grid',
       createdAt: new Date(),
     })
     return id

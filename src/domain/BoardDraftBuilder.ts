@@ -1,3 +1,4 @@
+import type { LayoutKind } from './board'
 import { boardTitleRules, recipientRules, revealRules } from './validation/rules'
 
 export type RevealPreset = 'tomorrow-evening' | 'in-3-days' | 'next-week'
@@ -12,6 +13,7 @@ export type BoardDraft = {
   title: string
   recipientName: string
   revealAt: Date
+  layout: LayoutKind
 }
 
 export type DraftStep = 1 | 2 | 3
@@ -25,6 +27,7 @@ export class BoardDraftBuilder {
   private recipientName = ''
   private title = ''
   private revealAt: Date | null = null
+  private layout: LayoutKind = 'grid'
   private readonly now: () => Date
 
   constructor(now: () => Date = () => new Date()) {
@@ -43,6 +46,11 @@ export class BoardDraftBuilder {
 
   withRevealAt(date: Date | null): this {
     this.revealAt = date
+    return this
+  }
+
+  withLayout(layout: LayoutKind): this {
+    this.layout = layout
     return this
   }
 
@@ -89,6 +97,7 @@ export class BoardDraftBuilder {
       title: this.effectiveTitle(),
       recipientName: this.recipientName.trim(),
       revealAt: this.revealAt as Date,
+      layout: this.layout,
     }
   }
 }

@@ -34,6 +34,7 @@ export class FirestoreBoardRepository implements BoardRepository {
       revealAt: Timestamp.fromDate(input.revealAt),
       messageCount: 0,
       status: 'active',
+      layout: input.layout ?? 'grid',
       createdAt: serverTimestamp(),
     })
     return ref.id

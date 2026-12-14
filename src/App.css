@@ -248,3 +248,30 @@ button.primary {
   border: 1px solid var(--color-primary);
   color: #fff;
 }
+
+.layout-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.layout-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  text-align: left;
+  cursor: pointer;
+}
+
+.layout-option.selected {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px #ffd9cf;
+}
+
+.layout-option small {
+  color: var(--color-muted);
+}

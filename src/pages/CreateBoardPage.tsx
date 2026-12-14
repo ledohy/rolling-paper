@@ -6,6 +6,8 @@ import { toErrorMessage } from '@/lib/errorMessage'
 import { clock } from '@/lib/clock'
 import { formatDateTime, fromLocalInputValue, toLocalInputValue } from '@/lib/date'
 import { BoardDraftBuilder, REVEAL_PRESETS, type DraftStep } from '@/domain/BoardDraftBuilder'
+import type { LayoutKind } from '@/domain/board'
+import { LayoutPicker } from '@/components/board/LayoutPicker'
 
 const STEP_TITLES: Record<DraftStep, string> = {
   1: '누구에게 보낼까요?',
@@ -21,6 +23,7 @@ export function CreateBoardPage() {
   const [recipientName, setRecipientName] = useState('')
   const [title, setTitle] = useState('')
   const [revealAt, setRevealAt] = useState<Date | null>(null)
+  const [layout, setLayout] = useState<LayoutKind>('grid')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -30,8 +33,9 @@ export function CreateBoardPage() {
       new BoardDraftBuilder(() => clock.now())
         .withRecipient(recipientName)
         .withTitle(title)
-        .withRevealAt(revealAt),
-    [recipientName, title, revealAt],
+        .withRevealAt(revealAt)
+        .withLayout(layout),
+    [recipientName, title, revealAt, layout],
   )
 
   if (!user) return <Navigate to="/" replace />
@@ -124,14 +128,18 @@ export function CreateBoardPage() {
       )}
 
       {step === 3 && (
-        <dl className="summary">
-          <dt>받는 사람</dt>
-          <dd>{recipientName.trim()}</dd>
-          <dt>제목</dt>
-          <dd>{builder.effectiveTitle()}</dd>
-          <dt>공개 시각</dt>
-          <dd>{formatDateTime(revealAt)}</dd>
-        </dl>
+        <>
+          <dl className="summary">
+            <dt>받는 사람</dt>
+            <dd>{recipientName.trim()}</dd>
+            <dt>제목</dt>
+            <dd>{builder.effectiveTitle()}</dd>
+            <dt>공개 시각</dt>
+            <dd>{formatDateTime(revealAt)}</dd>
+          </dl>
+          <p className="muted">카드 배치 (나중에 바꿀 수 있어요)</p>
+          <LayoutPicker value={layout} onChange={setLayout} />
+        </>
       )}
 
       {error && <p className="error">{error}</p>}

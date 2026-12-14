@@ -1,10 +1,11 @@
-import type { Board } from '@/domain/board'
+import type { Board, LayoutKind } from '@/domain/board'
 
 export type NewBoard = {
   ownerId: string
   title: string
   recipientName: string
   revealAt: Date
+  layout?: LayoutKind
 }
 
 /**

@@ -1,4 +1,4 @@
-import type { Board } from '@/domain/board'
+import type { Board, LayoutKind } from '@/domain/board'
 import { boardStateOf, type BoardState } from '@/domain/boardState'
 import type { Message } from '@/domain/message'
 import type { BoardRepository } from '@/data/BoardRepository'
@@ -21,6 +21,7 @@ export type CreateBoardInput = {
   title: string
   recipientName: string
   revealAt: Date | null
+  layout?: LayoutKind
 }
 
 export type WriteMessageInput = {
@@ -113,7 +114,13 @@ export class BoardService {
     const title = input.title.trim()
     const recipientName = input.recipientName.trim()
     const revealAt = input.revealAt as Date
-    return this.boards.create({ ownerId: user.uid, title, recipientName, revealAt })
+    return this.boards.create({
+      ownerId: user.uid,
+      title,
+      recipientName,
+      revealAt,
+      layout: input.layout ?? 'grid',
+    })
   }
 
   async writeMessage(user: CurrentUser | null, board: Board, input: WriteMessageInput) {
