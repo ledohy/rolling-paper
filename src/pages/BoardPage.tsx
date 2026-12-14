@@ -1,23 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  getDocs,
-  orderBy,
-  query,
-  updateDoc,
-  serverTimestamp,
-} from 'firebase/firestore'
-import { db } from '@/lib/firebase'
 import { formatRemaining } from '@/lib/countdown'
 import { useAuth } from '@/features/auth/useAuth'
 import type { Board } from '@/domain/board'
 import { MESSAGE_COLORS, type Message } from '@/domain/message'
-import { messageConverter } from '@/data/firestore/converters'
-import { boardRepository } from '@/data'
+import { boardRepository, messageRepository } from '@/data'
 import { formatDateTime } from '@/lib/date'
 
 export function BoardPage() {
@@ -40,27 +27,21 @@ export function BoardPage() {
 
   const loadMessages = async () => {
     if (!boardId) return
-    const snap = await getDocs(
-      query(
-        collection(db, 'boards', boardId, 'messages').withConverter(messageConverter),
-        orderBy('createdAt'),
-      ),
-    )
-    setMessages(snap.docs.map((d) => d.data()))
+    setMessages(await messageRepository.list(boardId))
   }
 
   const editMessage = async (m: Message) => {
     if (!boardId) return
     const next = window.prompt('메시지 수정', m.content)
     if (next === null) return
-    await updateDoc(doc(db, 'boards', boardId, 'messages', m.id), { content: next })
+    await messageRepository.update(boardId, m.id, { content: next })
     await loadMessages()
   }
 
   const removeMessage = async (m: Message) => {
     if (!boardId) return
     if (!window.confirm('메시지를 삭제할까요?')) return
-    await deleteDoc(doc(db, 'boards', boardId, 'messages', m.id))
+    await messageRepository.remove(boardId, m.id)
     await loadMessages()
   }
 
@@ -71,12 +52,11 @@ export function BoardPage() {
   const writeMessage = async () => {
     if (!user || !boardId) return
     if (!content) return
-    await addDoc(collection(db, 'boards', boardId, 'messages'), {
+    await messageRepository.add(boardId, {
       authorId: user.uid,
-      authorName: user.displayName ?? user.email,
+      authorName: user.displayName ?? user.email ?? '익명',
       content,
       color,
-      createdAt: serverTimestamp(),
     })
     setContent('')
     await loadMessages()
