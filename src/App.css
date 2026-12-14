@@ -427,3 +427,40 @@ button.primary {
 .toast-error {
   background: var(--color-danger);
 }
+
+.dialog {
+  border: none;
+  border-radius: var(--radius);
+  padding: 20px;
+  max-width: 360px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.dialog::backdrop {
+  background: rgba(43, 36, 32, 0.4);
+}
+
+.dialog h3 {
+  margin: 0 0 8px;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+button.danger {
+  background: var(--color-danger);
+  border: 1px solid var(--color-danger);
+  color: #fff;
+}
+
+.inline-edit {
+  width: 100%;
+  min-height: 100px;
+  border: 1px dashed var(--color-muted);
+  background: rgba(255, 255, 255, 0.5);
+  font: inherit;
+}

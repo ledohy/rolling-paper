@@ -5,6 +5,8 @@ import type { Board } from '@/domain/board'
 import type { Message } from '@/domain/message'
 import { boardService } from '@/services'
 import { toErrorMessage } from '@/lib/errorMessage'
+import { useToast } from '@/features/toast/useToast'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { useNow } from '@/lib/useNow'
 import { boardStateOf } from '@/domain/boardState'
 import { layoutOf } from '@/features/layout/layoutStrategies'
@@ -22,6 +24,8 @@ export function BoardPage() {
   const [notFound, setNotFound] = useState(false)
   const [messages, setMessages] = useState<Message[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<Message | null>(null)
+  const toast = useToast()
 
   useEffect(() => {
     if (!boardId) return
@@ -60,17 +64,19 @@ export function BoardPage() {
     }
   }
 
-  const editMessage = async (m: Message) => {
-    if (!board) return
-    const next = window.prompt('메시지 수정', m.content)
-    if (next === null) return
-    await run(() => boardService.editMessage(user, board, m, { content: next }))
+  const saveMessage = async (m: Message, content: string) => {
+    if (!board) return false
+    const ok = await run(() => boardService.editMessage(user, board, m, { content }))
+    if (ok) toast.show('메시지를 고쳤어요.', 'success')
+    return ok
   }
 
-  const removeMessage = async (m: Message) => {
-    if (!board) return
-    if (!window.confirm('메시지를 삭제할까요?')) return
-    await run(() => boardService.deleteMessage(user, board, m))
+  const confirmDelete = async () => {
+    const target = deleting
+    setDeleting(null)
+    if (!board || !target) return
+    const ok = await run(() => boardService.deleteMessage(user, board, target))
+    if (ok) toast.show('메시지를 지웠어요.')
   }
 
   const layout = layoutOf(board?.layout)
@@ -121,8 +127,8 @@ export function BoardPage() {
             style={layout.cardStyle(m, i)}
             message={m}
             editable={m.authorId === user?.uid}
-            onEdit={editMessage}
-            onDelete={removeMessage}
+            onSave={saveMessage}
+            onDelete={setDeleting}
           />
         ))}
       </div>
@@ -139,6 +145,15 @@ export function BoardPage() {
           하면 메시지를 남길 수 있어요.
         </p>
       )}
+      <ConfirmDialog
+        open={deleting !== null}
+        title="내 메시지를 지울까요?"
+        description="지운 메시지는 되살릴 수 없어요. 공개 전이라면 다시 쓸 수 있어요."
+        confirmLabel="지우기"
+        danger
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleting(null)}
+      />
     </section>
   )
 }
