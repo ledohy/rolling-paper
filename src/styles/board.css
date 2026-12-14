@@ -212,3 +212,22 @@
 .board-item:hover {
   border-color: var(--color-primary);
 }
+
+@media (max-width: 600px) {
+  .board-header {
+    flex-direction: column;
+  }
+
+  .layout-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .layout-scatter .message {
+    width: 100%;
+  }
+
+  .sticker {
+    font-size: 1.4rem;
+  }
+}

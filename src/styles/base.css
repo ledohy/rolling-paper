@@ -211,3 +211,39 @@ button.danger {
   align-items: center;
   text-align: center;
 }
+
+/* ---- 휴대폰 (카톡 링크로 들어오는 사용자가 대부분) ---- */
+@media (max-width: 600px) {
+  .app {
+    padding: 12px;
+  }
+
+  .header {
+    flex-wrap: wrap;
+  }
+
+  .header-name {
+    display: none;
+  }
+
+  .hero {
+    padding: 24px 0;
+  }
+
+  .hero h2 {
+    font-size: 1.3rem;
+  }
+
+  .hero-actions {
+    flex-direction: column;
+  }
+
+  .card {
+    padding: 12px;
+  }
+
+  button,
+  .button {
+    min-height: 44px;
+  }
+}
