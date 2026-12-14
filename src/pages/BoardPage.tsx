@@ -4,7 +4,8 @@ import { formatRemaining } from '@/lib/countdown'
 import { useAuth } from '@/features/auth/useAuth'
 import type { Board } from '@/domain/board'
 import { MESSAGE_COLORS, type Message } from '@/domain/message'
-import { boardRepository, messageRepository } from '@/data'
+import { boardService } from '@/services'
+import { toErrorMessage } from '@/lib/errorMessage'
 import { formatDateTime } from '@/lib/date'
 
 export function BoardPage() {
@@ -15,10 +16,11 @@ export function BoardPage() {
   const [messages, setMessages] = useState<Message[]>([])
   const [content, setContent] = useState('')
   const [color, setColor] = useState<string>(MESSAGE_COLORS[0])
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!boardId) return
-    boardRepository.get(boardId).then((found) => {
+    boardService.getBoard(boardId).then((found) => {
       if (found) setBoard(found)
       else setNotFound(true)
     })
@@ -27,39 +29,43 @@ export function BoardPage() {
 
   const loadMessages = async () => {
     if (!boardId) return
-    setMessages(await messageRepository.list(boardId))
+    setMessages(await boardService.listMessages(boardId))
+  }
+
+  /** 실패하면 안내 문구를 보여주고 false, 성공하면 true */
+  const run = async (action: () => Promise<unknown>) => {
+    try {
+      setError(null)
+      await action()
+      await loadMessages()
+      return true
+    } catch (e) {
+      setError(toErrorMessage(e))
+      return false
+    }
   }
 
   const editMessage = async (m: Message) => {
-    if (!boardId) return
+    if (!board) return
     const next = window.prompt('메시지 수정', m.content)
     if (next === null) return
-    await messageRepository.update(boardId, m.id, { content: next })
-    await loadMessages()
+    await run(() => boardService.editMessage(user, board, m, { content: next }))
   }
 
   const removeMessage = async (m: Message) => {
-    if (!boardId) return
+    if (!board) return
     if (!window.confirm('메시지를 삭제할까요?')) return
-    await messageRepository.remove(boardId, m.id)
-    await loadMessages()
+    await run(() => boardService.deleteMessage(user, board, m))
   }
 
-  // 공개 시각을 알 수 없는 예전 데이터는 열지 않는다
+  const isRevealed = board ? boardService.isRevealed(board) : false
   const revealTime = board?.revealAt?.getTime() ?? Number.POSITIVE_INFINITY
-  const isRevealed = Date.now() >= revealTime
 
   const writeMessage = async () => {
-    if (!user || !boardId) return
-    if (!content) return
-    await messageRepository.add(boardId, {
-      authorId: user.uid,
-      authorName: user.displayName ?? user.email ?? '익명',
-      content,
-      color,
-    })
-    setContent('')
-    await loadMessages()
+    if (!board) return
+    const ok = await run(() => boardService.writeMessage(user, board, { content, color }))
+    // 저장에 성공했을 때만 입력창을 비운다 (실패했는데 글이 사라지면 안 됨)
+    if (ok) setContent('')
   }
 
   if (notFound)
@@ -74,6 +80,7 @@ export function BoardPage() {
 
   return (
     <section className="card">
+      {error && <p className="error">{error}</p>}
       <h2>{board.title}</h2>
       <p>To. {board.recipientName}</p>
       <button

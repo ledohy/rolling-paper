@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '@/features/auth/useAuth'
 import type { Board } from '@/domain/board'
-import { boardRepository } from '@/data'
+import { boardService } from '@/services'
+import { toErrorMessage } from '@/lib/errorMessage'
 import { formatDateTime } from '@/lib/date'
 
 export function HomePage() {
@@ -17,31 +18,24 @@ export function HomePage() {
 
   useEffect(() => {
     if (!user) return
-    boardRepository.listByOwner(user.uid).then(setMyBoards)
+    boardService.listMyBoards(user).then(setMyBoards)
   }, [user, createdBoardId])
 
   const createBoard = async () => {
-    if (!user) return
-    const revealDate = new Date(revealAt)
-    if (Number.isNaN(revealDate.getTime())) {
-      setError('공개 시각을 선택해주세요.')
-      return
+    try {
+      setError(null)
+      const id = await boardService.createBoard(user, {
+        title,
+        recipientName,
+        revealAt: revealAt ? new Date(revealAt) : null,
+      })
+      setCreatedBoardId(id)
+      setTitle('')
+      setRecipientName('')
+      setRevealAt('')
+    } catch (e) {
+      setError(toErrorMessage(e))
     }
-    if (revealDate.getTime() <= Date.now()) {
-      setError('공개 시각은 지금 이후여야 해요.')
-      return
-    }
-    setError(null)
-    const id = await boardRepository.create({
-      ownerId: user.uid,
-      title,
-      recipientName,
-      revealAt: revealDate,
-    })
-    setCreatedBoardId(id)
-    setTitle('')
-    setRecipientName('')
-    setRevealAt('')
   }
 
   if (!user) return <p>로그인하면 롤링페이퍼를 만들 수 있어요.</p>
