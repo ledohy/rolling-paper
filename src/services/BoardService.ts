@@ -4,6 +4,12 @@ import type { Message } from '@/domain/message'
 import type { BoardRepository } from '@/data/BoardRepository'
 import type { MessagePatch, MessageRepository } from '@/data/MessageRepository'
 import { ServiceError } from './ServiceError'
+import {
+  boardTitleRules,
+  messageContentRules,
+  recipientRules,
+  revealRules,
+} from '@/domain/validation/rules'
 
 export type CurrentUser = {
   uid: string
@@ -98,20 +104,16 @@ export class BoardService {
   async createBoard(user: CurrentUser | null, input: CreateBoardInput): Promise<string> {
     if (!user) throw new ServiceError('unauthenticated', '로그인이 필요해요.')
 
+    const problem =
+      boardTitleRules().validate(input.title) ??
+      recipientRules().validate(input.recipientName) ??
+      revealRules().validate({ revealAt: input.revealAt, now: this.now() })
+    if (problem) throw new ServiceError('invalid', problem)
+
     const title = input.title.trim()
     const recipientName = input.recipientName.trim()
-    if (title.length === 0) throw new ServiceError('invalid', '제목을 입력해주세요.')
-    if (title.length > 40) throw new ServiceError('invalid', '제목은 40자까지 쓸 수 있어요.')
-    if (recipientName.length === 0)
-      throw new ServiceError('invalid', '받는 사람 이름을 입력해주세요.')
-    if (recipientName.length > 20)
-      throw new ServiceError('invalid', '받는 사람 이름은 20자까지 쓸 수 있어요.')
-    if (!input.revealAt || Number.isNaN(input.revealAt.getTime()))
-      throw new ServiceError('invalid', '공개 시각을 선택해주세요.')
-    if (input.revealAt.getTime() <= this.now().getTime())
-      throw new ServiceError('invalid', '공개 시각은 지금 이후여야 해요.')
-
-    return this.boards.create({ ownerId: user.uid, title, recipientName, revealAt: input.revealAt })
+    const revealAt = input.revealAt as Date
+    return this.boards.create({ ownerId: user.uid, title, recipientName, revealAt })
   }
 
   async writeMessage(user: CurrentUser | null, board: Board, input: WriteMessageInput) {
@@ -119,9 +121,9 @@ export class BoardService {
     const state = this.stateOf(board)
     if (!state.canWrite()) throw new ServiceError('closed', state.closedReason() ?? '')
 
+    const problem = messageContentRules().validate(input.content)
+    if (problem) throw new ServiceError('invalid', problem)
     const content = input.content.trim()
-    if (content.length === 0) throw new ServiceError('invalid', '메시지를 입력해주세요.')
-    if (content.length > 500) throw new ServiceError('invalid', '메시지는 500자까지 쓸 수 있어요.')
 
     // 롤링페이퍼는 한 사람이 한 칸: 이미 남겼다면 새로 쓰지 않고 수정하도록 안내
     if (await this.messages.getMine(board.id, user.uid))
@@ -138,11 +140,9 @@ export class BoardService {
   async editMessage(user: CurrentUser | null, board: Board, message: Message, patch: MessagePatch) {
     this.assertCanChange(user, board, message)
     if (patch.content !== undefined) {
-      const content = patch.content.trim()
-      if (content.length === 0) throw new ServiceError('invalid', '메시지를 입력해주세요.')
-      if (content.length > 500)
-        throw new ServiceError('invalid', '메시지는 500자까지 쓸 수 있어요.')
-      patch = { ...patch, content }
+      const problem = messageContentRules().validate(patch.content)
+      if (problem) throw new ServiceError('invalid', problem)
+      patch = { ...patch, content: patch.content.trim() }
     }
     await this.messages.update(board.id, message.id, patch)
   }
