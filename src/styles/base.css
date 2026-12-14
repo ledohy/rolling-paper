@@ -228,6 +228,12 @@ button.danger {
   font-size: 0.9rem;
 }
 
+/* 키보드로 이동할 때만 또렷한 초점 표시 */
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 /* ---- 휴대폰 (카톡 링크로 들어오는 사용자가 대부분) ---- */
 @media (max-width: 600px) {
   .app {

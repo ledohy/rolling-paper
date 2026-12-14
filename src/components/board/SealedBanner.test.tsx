@@ -10,5 +10,6 @@ describe('SealedBanner', () => {
     render(<SealedBanner messageCount={7} remainingMs={(2 * 24 + 3) * 60 * 60 * 1000} />)
     expect(screen.getByText(/7개의 메시지가 공개를 기다리고 있어요/)).toBeTruthy()
     expect(screen.getByText(/2일 3시간 남음/)).toBeTruthy()
+    expect(screen.getByText('D-2')).toBeTruthy()
   })
 })
