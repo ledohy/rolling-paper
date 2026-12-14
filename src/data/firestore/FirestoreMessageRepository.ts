@@ -9,11 +9,13 @@ import {
   query,
   serverTimestamp,
   updateDoc,
+  where,
   writeBatch,
   type Firestore,
 } from 'firebase/firestore'
 import type { Message } from '@/domain/message'
 import type {
+  MessageScope,
   MessagePatch,
   MessageRepository,
   NewMessage,
@@ -41,14 +43,16 @@ export class FirestoreMessageRepository implements MessageRepository {
 
   subscribe(
     boardId: string,
+    scope: MessageScope,
     onChange: (messages: Message[]) => void,
     onError: (error: Error) => void,
   ): Unsubscribe {
-    return onSnapshot(
-      query(this.messages(boardId).withConverter(messageConverter), orderBy('createdAt')),
-      (snap) => onChange(snap.docs.map((d) => d.data())),
-      onError,
-    )
+    const base = this.messages(boardId).withConverter(messageConverter)
+    // 범위를 좁힐 때는 서버에 '내 메시지만' 요청한다 (받아온 뒤 화면에서 거르지 않는다)
+    const q = scope.authorId
+      ? query(base, where('authorId', '==', scope.authorId))
+      : query(base, orderBy('createdAt'))
+    return onSnapshot(q, (snap) => onChange(snap.docs.map((d) => d.data())), onError)
   }
 
   async getMine(boardId: string, authorId: string): Promise<Message | null> {

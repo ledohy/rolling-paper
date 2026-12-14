@@ -65,12 +65,26 @@ export class BoardService {
     return this.messages.list(boardId)
   }
 
+  /**
+   * 누가 어떤 메시지를 읽을 수 있는지 정해서 구독한다.
+   * - 공개 후, 또는 주최자: 전체
+   * - 공개 전 참여자: 내가 쓴 메시지만 (서버에도 그 범위만 요청)
+   * - 공개 전 비로그인: 아무것도 받지 않는다
+   */
   watchMessages(
-    boardId: string,
+    board: Board,
+    user: CurrentUser | null,
     onChange: (messages: Message[]) => void,
     onError: (error: Error) => void,
-  ) {
-    return this.messages.subscribe(boardId, onChange, onError)
+  ): () => void {
+    if (this.isRevealed(board) || (user && board.ownerId === user.uid)) {
+      return this.messages.subscribe(board.id, {}, onChange, onError)
+    }
+    if (user) {
+      return this.messages.subscribe(board.id, { authorId: user.uid }, onChange, onError)
+    }
+    onChange([])
+    return () => {}
   }
 
   async createBoard(user: CurrentUser | null, input: CreateBoardInput): Promise<string> {

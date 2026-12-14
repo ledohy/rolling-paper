@@ -1,5 +1,6 @@
 import type { Message } from '@/domain/message'
 import type {
+  MessageScope,
   MessagePatch,
   MessageRepository,
   NewMessage,
@@ -18,8 +19,14 @@ export class InMemoryMessageRepository implements MessageRepository {
     return [...this.messages.values()].filter((m) => m.boardId === boardId)
   }
 
-  subscribe(boardId: string, onChange: (messages: Message[]) => void): Unsubscribe {
-    void this.list(boardId).then(onChange)
+  subscribe(
+    boardId: string,
+    scope: MessageScope,
+    onChange: (messages: Message[]) => void,
+  ): Unsubscribe {
+    void this.list(boardId).then((all) =>
+      onChange(scope.authorId ? all.filter((m) => m.authorId === scope.authorId) : all),
+    )
     return () => {}
   }
 

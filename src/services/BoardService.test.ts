@@ -145,3 +145,35 @@ describe('isRevealed', () => {
     ).toBe(false)
   })
 })
+
+describe('watchMessages', () => {
+  async function collect(board: Board, user: CurrentUser | null) {
+    return new Promise<string[]>((resolve) => {
+      service.watchMessages(
+        board,
+        user,
+        (list) => resolve(list.map((m) => m.authorId)),
+        () => {},
+      )
+    })
+  }
+
+  it('공개 전: 참여자는 자기 메시지만, 비로그인은 아무것도 받지 않는다', async () => {
+    const board = await makeBoard()
+    await service.writeMessage(bob, board, { content: 'bob', color: '#fff' })
+    await service.writeMessage(alice, board, { content: 'alice', color: '#fff' })
+    const carol: CurrentUser = { uid: 'carol', displayName: 'C', email: null }
+    expect(await collect(board, bob)).toEqual(['bob'])
+    expect(await collect(board, carol)).toEqual([])
+    expect(await collect(board, null)).toEqual([])
+  })
+
+  it('공개 전에도 주최자는 전체를, 공개 후에는 누구나 전체를 받는다', async () => {
+    const board = await makeBoard()
+    await service.writeMessage(bob, board, { content: 'bob', color: '#fff' })
+    await service.writeMessage(alice, board, { content: 'alice', color: '#fff' })
+    expect(await collect(board, alice)).toHaveLength(2)
+    now = LATER
+    expect(await collect(board, null)).toHaveLength(2)
+  })
+})
