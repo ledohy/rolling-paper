@@ -263,3 +263,39 @@
     font-size: 1.4rem;
   }
 }
+
+.keep-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 인쇄: 받은 롤링페이퍼만 종이에 담는다 */
+@media print {
+  .header,
+  .offline,
+  .toasts,
+  .owner-tools,
+  .badge,
+  .board-header button,
+  .write,
+  .message-actions,
+  .no-print,
+  .center-muted {
+    display: none !important;
+  }
+
+  body,
+  .card {
+    background: #fff;
+    box-shadow: none;
+    border: none;
+  }
+
+  .message {
+    break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

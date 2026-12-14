@@ -194,6 +194,13 @@ export function BoardPage() {
         </details>
       )}
 
+      {state?.kind === 'revealed' && messages.length > 0 && (
+        <div className="keep-actions no-print">
+          <span className="muted">{messages.length}명이 마음을 남겼어요</span>
+          <button onClick={() => window.print()}>🖨️ 인쇄 · PDF로 간직하기</button>
+        </div>
+      )}
+
       {messagesLoaded && messages.length === 0 && (
         <p className="empty">
           {state?.kind === 'revealed'
