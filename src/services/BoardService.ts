@@ -1,4 +1,4 @@
-import type { Board, LayoutKind } from '@/domain/board'
+import { MAX_MESSAGES, type Board, type LayoutKind } from '@/domain/board'
 import { boardStateOf, type BoardState } from '@/domain/boardState'
 import { DEFAULT_MESSAGE_STYLE, type Message, type MessageStyle } from '@/domain/message'
 import type { BoardRepository } from '@/data/BoardRepository'
@@ -161,6 +161,8 @@ export class BoardService {
     if (!user) throw new ServiceError('unauthenticated', '로그인하면 메시지를 남길 수 있어요.')
     const state = this.stateOf(board)
     if (!state.canWrite()) throw new ServiceError('closed', state.closedReason() ?? '')
+    if (board.messageCount >= MAX_MESSAGES)
+      throw new ServiceError('closed', `메시지가 가득 찼어요 (최대 ${MAX_MESSAGES}개).`)
 
     const problem = messageContentRules().validate(input.content)
     if (problem) throw new ServiceError('invalid', problem)

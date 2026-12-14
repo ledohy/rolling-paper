@@ -240,3 +240,16 @@ describe('updateBoardInfo', () => {
     })
   })
 })
+
+describe('메시지 수 제한', () => {
+  it('100개가 차면 더 남길 수 없다', async () => {
+    const board = await makeBoard()
+    await expect(
+      service.writeMessage(
+        bob,
+        { ...board, messageCount: 100 },
+        { content: '안녕', color: '#fff' },
+      ),
+    ).rejects.toMatchObject({ code: 'closed' })
+  })
+})

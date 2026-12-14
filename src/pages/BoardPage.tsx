@@ -15,7 +15,7 @@ import { LayoutPicker } from '@/components/board/LayoutPicker'
 import { Confetti } from '@/components/board/Confetti'
 import { useTransition } from '@/lib/useTransition'
 import { BoardInfoForm, type BoardInfoInput } from '@/components/board/BoardInfoForm'
-import type { LayoutKind } from '@/domain/board'
+import { MAX_MESSAGES, type LayoutKind } from '@/domain/board'
 import { BoardHeader } from '@/components/board/BoardHeader'
 import { SealedBanner } from '@/components/board/SealedBanner'
 import { MessageCard } from '@/components/board/MessageCard'
@@ -228,6 +228,8 @@ export function BoardPage() {
         <p className="center-muted">
           메시지를 남겼어요. 공개 전까지는 내 카드에서 고치거나 지울 수 있어요.
         </p>
+      ) : board.messageCount >= MAX_MESSAGES ? (
+        <p className="center-muted">메시지가 가득 찼어요 (최대 {MAX_MESSAGES}개).</p>
       ) : user ? (
         <MessageForm onSubmit={writeMessage} />
       ) : (
