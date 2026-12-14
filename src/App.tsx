@@ -21,7 +21,7 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore'
-import { auth, db } from '@/firebase'
+import { auth, db } from '@/lib/firebase'
 import { formatRemaining } from '@/lib/countdown'
 import './App.css'
 
