@@ -12,6 +12,7 @@ import { usePageTitle } from '@/lib/usePageTitle'
 import { boardStateOf } from '@/domain/boardState'
 import { layoutOf } from '@/features/layout/layoutStrategies'
 import { LayoutPicker } from '@/components/board/LayoutPicker'
+import { BoardInfoForm, type BoardInfoInput } from '@/components/board/BoardInfoForm'
 import type { LayoutKind } from '@/domain/board'
 import { BoardHeader } from '@/components/board/BoardHeader'
 import { SealedBanner } from '@/components/board/SealedBanner'
@@ -107,6 +108,13 @@ export function BoardPage() {
     if (ok) toast.show(archiving ? '보관했어요.' : '보관을 해제했어요.')
   }
 
+  const saveInfo = async (input: BoardInfoInput) => {
+    if (!board) return false
+    const ok = await run(() => boardService.updateBoardInfo(user, board, input))
+    if (ok) toast.show('롤링페이퍼 정보를 저장했어요.', 'success')
+    return ok
+  }
+
   const changeLayout = async (next: LayoutKind) => {
     if (!board) return
     await run(() => boardService.changeLayout(user, board, next))
@@ -154,6 +162,12 @@ export function BoardPage() {
       {user?.uid === board.ownerId && (
         <details className="owner-tools">
           <summary>주최자 메뉴</summary>
+          {state?.kind === 'sealed' && (
+            <>
+              <p className="muted">정보 고치기 (공개 전에만)</p>
+              <BoardInfoForm key={board.revealAt?.getTime()} board={board} onSave={saveInfo} />
+            </>
+          )}
           <p className="muted">카드 배치</p>
           <LayoutPicker value={board.layout} onChange={changeLayout} />
           <p className="muted">
