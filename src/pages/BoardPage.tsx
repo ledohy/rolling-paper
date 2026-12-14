@@ -30,7 +30,8 @@ export function BoardPage() {
     )
   }, [boardId])
 
-  const isRevealed = board ? boardService.isRevealed(board) : false
+  const state = board ? boardService.stateOf(board) : null
+  const isRevealed = state?.kind === 'revealed'
 
   // 읽을 수 있는 범위의 메시지만 실시간 구독 (공개 전 참여자는 내 메시지만)
   useEffect(() => {
@@ -87,7 +88,9 @@ export function BoardPage() {
       {error && <p className="error">{error}</p>}
       <BoardHeader board={board} />
 
-      {!isRevealed && (
+      <span className={`badge badge-${state?.kind}`}>{state?.label}</span>
+
+      {state?.kind === 'sealed' && (
         <SealedBanner messageCount={board.messageCount} remainingMs={revealTime - Date.now()} />
       )}
 
@@ -103,7 +106,13 @@ export function BoardPage() {
         ))}
       </div>
 
-      {user ? <MessageForm onSubmit={writeMessage} /> : <p>로그인하면 메시지를 남길 수 있어요.</p>}
+      {!state?.canWrite() ? (
+        <p className="center-muted">{state?.closedReason()}</p>
+      ) : user ? (
+        <MessageForm onSubmit={writeMessage} />
+      ) : (
+        <p className="center-muted">로그인하면 메시지를 남길 수 있어요.</p>
+      )}
     </section>
   )
 }
