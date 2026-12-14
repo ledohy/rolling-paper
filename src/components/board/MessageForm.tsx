@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { FONT_KINDS, STICKERS, type FontKind, type MessageStyle } from '@/domain/message'
 import {
   CommandHistory,
@@ -25,13 +25,14 @@ type Props = {
 
 export function MessageForm({ onSubmit }: Props) {
   const [content, setContent] = useState('')
-  const history = useRef(new CommandHistory())
-  const [decoration, setDecoration] = useState<Decoration>(history.current.current)
+  // 편집 기록은 화면이 다시 그려져도 유지돼야 하므로 한 번만 만든다
+  const [history] = useState(() => new CommandHistory())
+  const [decoration, setDecoration] = useState<Decoration>(() => history.current)
   const [saving, setSaving] = useState(false)
 
-  const run = (command: EditorCommand) => setDecoration(history.current.run(command))
-  const undo = () => setDecoration(history.current.undo())
-  const redo = () => setDecoration(history.current.redo())
+  const run = (command: EditorCommand) => setDecoration(history.run(command))
+  const undo = () => setDecoration(history.undo())
+  const redo = () => setDecoration(history.redo())
 
   const submit = async () => {
     setSaving(true)
@@ -40,8 +41,8 @@ export function MessageForm({ onSubmit }: Props) {
     setSaving(false)
     if (ok) {
       setContent('')
-      history.current.reset()
-      setDecoration(history.current.current)
+      history.reset()
+      setDecoration(history.current)
     }
   }
 
@@ -90,10 +91,10 @@ export function MessageForm({ onSubmit }: Props) {
           ))}
         </div>
         <div className="chip-row">
-          <button type="button" onClick={undo} disabled={!history.current.canUndo}>
+          <button type="button" onClick={undo} disabled={!history.canUndo}>
             ↶ 되돌리기
           </button>
-          <button type="button" onClick={redo} disabled={!history.current.canRedo}>
+          <button type="button" onClick={redo} disabled={!history.canRedo}>
             ↷ 다시 하기
           </button>
         </div>

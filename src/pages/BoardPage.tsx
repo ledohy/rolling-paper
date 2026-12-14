@@ -24,7 +24,8 @@ export function BoardPage() {
   const [board, setBoard] = useState<Board | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [messages, setMessages] = useState<Message[]>([])
-  const [messagesLoaded, setMessagesLoaded] = useState(false)
+  // 어떤 구독 조건(보드·사용자·공개 여부)으로 받아온 목록인지 기록해 로딩 여부를 계산한다
+  const [loadedFor, setLoadedFor] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<Message | null>(null)
   const toast = useToast()
@@ -47,16 +48,18 @@ export function BoardPage() {
   const state = board ? boardStateOf(board, now) : null
   const isRevealed = state?.kind === 'revealed'
 
+  const subscriptionKey = `${board?.id}:${user?.uid ?? '-'}:${isRevealed}`
+  const messagesLoaded = loadedFor === subscriptionKey
+
   // 읽을 수 있는 범위의 메시지만 실시간 구독 (공개 전 참여자는 내 메시지만)
   useEffect(() => {
     if (!board) return
-    setMessagesLoaded(false)
     return boardService.watchMessages(
       board,
       user,
       (list) => {
         setMessages(list)
-        setMessagesLoaded(true)
+        setLoadedFor(subscriptionKey)
       },
       (e) => setError(toErrorMessage(e)),
     )

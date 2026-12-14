@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Board } from '@/domain/board'
-import { sortBoards } from './MyBoardsPage'
+import { sortBoards } from './boardSort'
 
 const NOW = new Date('2026-12-14T00:00:00Z')
 const board = (id: string, revealAt: string, status: Board['status'] = 'active'): Board => ({
