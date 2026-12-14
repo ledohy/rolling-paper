@@ -6,7 +6,13 @@ import {
   type SnapshotOptions,
 } from 'firebase/firestore'
 import { LAYOUT_KINDS, type Board, type LayoutKind } from '@/domain/board'
-import { DEFAULT_MESSAGE_COLOR, type Message } from '@/domain/message'
+import {
+  DEFAULT_MESSAGE_COLOR,
+  FONT_KINDS,
+  type FontKind,
+  type Message,
+  type MessageStyle,
+} from '@/domain/message'
 
 /**
  * Adapter: Firestore에 저장된 값(Timestamp, 예전 문자열 날짜 등)을
@@ -48,6 +54,15 @@ export function boardFromData(id: string, data: DocumentData): Board {
   }
 }
 
+function toStyle(value: unknown): MessageStyle {
+  const raw = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>
+  const font = (FONT_KINDS as readonly string[]).includes(String(raw.font))
+    ? (raw.font as FontKind)
+    : 'default'
+  const sticker = typeof raw.sticker === 'string' && raw.sticker.length <= 8 ? raw.sticker : null
+  return { font, sticker }
+}
+
 export function messageFromData(id: string, boardId: string, data: DocumentData): Message {
   return {
     id,
@@ -56,6 +71,7 @@ export function messageFromData(id: string, boardId: string, data: DocumentData)
     authorName: toText(data.authorName, '익명'),
     content: toText(data.content),
     color: toText(data.color, DEFAULT_MESSAGE_COLOR),
+    style: toStyle(data.style),
     createdAt: toDate(data.createdAt),
   }
 }
@@ -85,6 +101,7 @@ export const messageConverter: FirestoreDataConverter<Message> = {
       authorName: message.authorName,
       content: message.content,
       color: message.color,
+      style: message.style,
     }
   },
   fromFirestore(snapshot: QueryDocumentSnapshot, options?: SnapshotOptions) {

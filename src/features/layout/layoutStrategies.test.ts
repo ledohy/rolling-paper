@@ -9,6 +9,7 @@ const message = (id: string): Message => ({
   authorName: id,
   content: 'hi',
   color: '#fff',
+  style: { font: 'default', sticker: null },
   createdAt: null,
 })
 

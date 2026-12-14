@@ -1,4 +1,4 @@
-import type { Message } from '@/domain/message'
+import { DEFAULT_MESSAGE_STYLE, type Message } from '@/domain/message'
 import type {
   MessageScope,
   MessagePatch,
@@ -36,7 +36,13 @@ export class InMemoryMessageRepository implements MessageRepository {
 
   async add(boardId: string, input: NewMessage): Promise<string> {
     const id = input.authorId
-    this.messages.set(this.key(boardId, id), { id, boardId, ...input, createdAt: new Date() })
+    this.messages.set(this.key(boardId, id), {
+      id,
+      boardId,
+      ...input,
+      style: input.style ?? DEFAULT_MESSAGE_STYLE,
+      createdAt: new Date(),
+    })
     return id
   }
 
