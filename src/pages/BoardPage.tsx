@@ -126,7 +126,7 @@ export function BoardPage() {
             key={m.id}
             style={layout.cardStyle(m, i)}
             message={m}
-            editable={m.authorId === user?.uid}
+            editable={m.authorId === user?.uid && !!state?.canChangeMessage()}
             onSave={saveMessage}
             onDelete={setDeleting}
           />
