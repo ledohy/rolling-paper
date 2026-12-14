@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { addDoc, collection, getDocs, query, where } from 'firebase/firestore'
+import { addDoc, collection, getDocs, query, Timestamp, where } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { useAuth } from '@/features/auth/useAuth'
 import type { Board } from '@/domain/board'
@@ -12,7 +12,8 @@ export function HomePage() {
 
   const [title, setTitle] = useState('')
   const [recipientName, setRecipientName] = useState('')
-  const [revealAt, setRevealAt] = useState('') // 예: 2026-12-25 18:00
+  const [revealAt, setRevealAt] = useState('') // datetime-local 값: 2026-12-25T18:00
+  const [error, setError] = useState<string | null>(null)
   const [createdBoardId, setCreatedBoardId] = useState<string | null>(null)
   const [myBoards, setMyBoards] = useState<Board[]>([])
 
@@ -30,11 +31,21 @@ export function HomePage() {
 
   const createBoard = async () => {
     if (!user) return
+    const revealDate = new Date(revealAt)
+    if (Number.isNaN(revealDate.getTime())) {
+      setError('공개 시각을 선택해주세요.')
+      return
+    }
+    if (revealDate.getTime() <= Date.now()) {
+      setError('공개 시각은 지금 이후여야 해요.')
+      return
+    }
+    setError(null)
     const ref = await addDoc(collection(db, 'boards'), {
       ownerId: user.uid,
       title,
       recipientName,
-      revealAt,
+      revealAt: Timestamp.fromDate(revealDate),
       createdAt: new Date(),
     })
     setCreatedBoardId(ref.id)
@@ -55,11 +66,15 @@ export function HomePage() {
           value={recipientName}
           onChange={(e) => setRecipientName(e.target.value)}
         />
-        <input
-          placeholder="공개 시각 (예: 2026-12-25 18:00)"
-          value={revealAt}
-          onChange={(e) => setRevealAt(e.target.value)}
-        />
+        <label>
+          공개 시각
+          <input
+            type="datetime-local"
+            value={revealAt}
+            onChange={(e) => setRevealAt(e.target.value)}
+          />
+        </label>
+        {error && <p className="error">{error}</p>}
         <button onClick={createBoard}>만들기</button>
         {createdBoardId && (
           <p>
