@@ -10,6 +10,7 @@ import {
   orderBy,
   query,
   updateDoc,
+  serverTimestamp,
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { formatRemaining } from '@/lib/countdown'
@@ -78,7 +79,7 @@ export function BoardPage() {
       authorName: user.displayName ?? user.email,
       content,
       color,
-      createdAt: new Date(),
+      createdAt: serverTimestamp(),
     })
     setContent('')
     await loadMessages()

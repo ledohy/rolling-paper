@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { addDoc, collection, getDocs, query, Timestamp, where } from 'firebase/firestore'
+import {
+  addDoc,
+  collection,
+  getDocs,
+  query,
+  serverTimestamp,
+  Timestamp,
+  where,
+} from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { useAuth } from '@/features/auth/useAuth'
 import type { Board } from '@/domain/board'
@@ -46,7 +54,7 @@ export function HomePage() {
       title,
       recipientName,
       revealAt: Timestamp.fromDate(revealDate),
-      createdAt: new Date(),
+      createdAt: serverTimestamp(),
     })
     setCreatedBoardId(ref.id)
     setTitle('')
