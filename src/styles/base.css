@@ -212,6 +212,13 @@ button.danger {
   text-align: center;
 }
 
+.error-detail {
+  max-width: 100%;
+  overflow: auto;
+  font-size: 0.8rem;
+  color: var(--color-danger);
+}
+
 /* ---- 휴대폰 (카톡 링크로 들어오는 사용자가 대부분) ---- */
 @media (max-width: 600px) {
   .app {
