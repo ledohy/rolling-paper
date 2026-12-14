@@ -27,7 +27,15 @@ service cloud.firestore {
 
       match /messages/{messageId} {
         allow read: if true;
-        allow write: if signedIn();
+
+        // 작성자 칸에는 본인 uid만 넣을 수 있다
+        allow create: if signedIn() && request.resource.data.authorId == uid();
+
+        // 수정·삭제는 작성자 본인만, 작성자 변경 금지
+        allow update: if signedIn()
+          && resource.data.authorId == uid()
+          && request.resource.data.authorId == resource.data.authorId;
+        allow delete: if signedIn() && resource.data.authorId == uid();
       }
     }
   }
