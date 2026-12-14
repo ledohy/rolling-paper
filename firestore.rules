@@ -89,9 +89,12 @@ service cloud.firestore {
 
       match /messages/{messageId} {
         // 공개 후: 누구나 / 공개 전: 작성자 본인과 주최자만
+        //   messageId == uid(): 아직 안 쓴 내 칸을 확인할 때(문서가 없어 resource가 null)
+        //   resource.data.authorId == uid(): where(authorId == 내 uid) 목록 요청
         allow read: if revealed(get(boardPath(boardId)).data)
           || (signedIn()
-            && (resource.data.authorId == uid()
+            && (messageId == uid()
+              || resource.data.authorId == uid()
               || get(boardPath(boardId)).data.ownerId == uid()));
 
         // 한 사람당 한 메시지(id == uid), 공개 전·보관 전에만, 메시지 수 +1과 함께
