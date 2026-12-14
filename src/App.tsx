@@ -7,7 +7,9 @@ import { CreateBoardPage } from '@/pages/CreateBoardPage'
 import { MyBoardsPage } from '@/pages/MyBoardsPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
-import './App.css'
+import '@/styles/base.css'
+import '@/styles/board.css'
+import '@/styles/forms.css'
 
 function App() {
   return (
