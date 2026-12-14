@@ -1,13 +1,14 @@
 import {
-  addDoc,
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   onSnapshot,
   orderBy,
   query,
   serverTimestamp,
+  setDoc,
   updateDoc,
   type Firestore,
 } from 'firebase/firestore'
@@ -50,12 +51,18 @@ export class FirestoreMessageRepository implements MessageRepository {
     )
   }
 
+  async getMine(boardId: string, authorId: string): Promise<Message | null> {
+    const snap = await getDoc(doc(this.messages(boardId), authorId).withConverter(messageConverter))
+    return snap.exists() ? snap.data() : null
+  }
+
   async add(boardId: string, input: NewMessage): Promise<string> {
-    const ref = await addDoc(this.messages(boardId), {
+    // 문서 id = 작성자 uid → 같은 사람이 두 번 쓰면 같은 문서를 가리킨다
+    await setDoc(doc(this.messages(boardId), input.authorId), {
       ...input,
       createdAt: serverTimestamp(),
     })
-    return ref.id
+    return input.authorId
   }
 
   async update(boardId: string, messageId: string, patch: MessagePatch): Promise<void> {

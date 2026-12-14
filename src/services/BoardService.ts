@@ -93,6 +93,10 @@ export class BoardService {
     if (content.length === 0) throw new ServiceError('invalid', '메시지를 입력해주세요.')
     if (content.length > 500) throw new ServiceError('invalid', '메시지는 500자까지 쓸 수 있어요.')
 
+    // 롤링페이퍼는 한 사람이 한 칸: 이미 남겼다면 새로 쓰지 않고 수정하도록 안내
+    if (await this.messages.getMine(board.id, user.uid))
+      throw new ServiceError('invalid', '이미 메시지를 남겼어요. 내 메시지를 수정해주세요.')
+
     return this.messages.add(board.id, {
       authorId: user.uid,
       authorName: user.displayName ?? user.email?.split('@')[0] ?? '익명',

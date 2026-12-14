@@ -13,6 +13,8 @@ export type Unsubscribe = () => void
 
 export interface MessageRepository {
   list(boardId: string): Promise<Message[]>
+  /** 한 사람당 한 메시지이므로 메시지 id는 작성자 uid와 같다 */
+  getMine(boardId: string, authorId: string): Promise<Message | null>
   /** 메시지 목록이 바뀔 때마다 onChange를 호출한다. 반환값을 호출하면 구독을 끝낸다. */
   subscribe(
     boardId: string,

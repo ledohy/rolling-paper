@@ -94,6 +94,15 @@ describe('writeMessage', () => {
       service.writeMessage(bob, board, { content: 'a'.repeat(501), color: '#fff' }),
     ).rejects.toMatchObject({ code: 'invalid' })
   })
+
+  it('한 사람은 한 롤링페이퍼에 메시지를 하나만 남길 수 있다', async () => {
+    const board = await makeBoard()
+    await service.writeMessage(bob, board, { content: '첫 번째', color: '#fff' })
+    await expect(
+      service.writeMessage(bob, board, { content: '두 번째', color: '#fff' }),
+    ).rejects.toMatchObject({ code: 'invalid' })
+    expect(await messages.list(board.id)).toHaveLength(1)
+  })
 })
 
 describe('editMessage / deleteMessage', () => {
