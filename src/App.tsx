@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { useAuth } from '@/features/auth/useAuth'
+import { Header } from '@/components/Header'
 import { formatRemaining } from '@/lib/countdown'
 import './App.css'
 
@@ -38,10 +39,7 @@ const COLORS = ['#fff6d6', '#ffe1e1', '#dff3e4', '#dfeeff', '#efe4ff']
 const boardIdFromUrl = new URLSearchParams(window.location.search).get('board')
 
 function App() {
-  const { user, loginWithGoogle, loginWithEmail, signUpWithEmail, logout } = useAuth()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [nickname, setNickname] = useState('')
+  const { user } = useAuth()
 
   // 롤링페이퍼 만들기 폼
   const [title, setTitle] = useState('')
@@ -130,33 +128,7 @@ function App() {
 
   return (
     <div className="app">
-      <header className="header">
-        <h1>롤링페이퍼</h1>
-        {user ? (
-          <div className="header-user">
-            <span>{user.displayName ?? user.email}</span>
-            <button onClick={logout}>로그아웃</button>
-          </div>
-        ) : (
-          <div className="header-login">
-            <input placeholder="이메일" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <input
-              placeholder="비밀번호"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            <input
-              placeholder="닉네임 (회원가입 시)"
-              value={nickname}
-              onChange={(e) => setNickname(e.target.value)}
-            />
-            <button onClick={() => loginWithEmail(email, password)}>로그인</button>
-            <button onClick={() => signUpWithEmail(email, password, nickname)}>회원가입</button>
-            <button onClick={loginWithGoogle}>Google로 로그인</button>
-          </div>
-        )}
-      </header>
+      <Header />
       <main>
         {boardIdFromUrl ? (
           board ? (
