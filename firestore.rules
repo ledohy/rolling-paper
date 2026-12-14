@@ -7,10 +7,23 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // 1단계: 읽기는 아직 모두 허용, 쓰기는 로그인한 사용자만
+    function uid() {
+      return request.auth.uid;
+    }
+
     match /boards/{boardId} {
       allow read: if true;
-      allow write: if signedIn();
+
+      // 만드는 사람이 곧 주최자: ownerId를 남의 uid로 넣을 수 없다
+      allow create: if signedIn() && request.resource.data.ownerId == uid();
+
+      // 수정은 주최자만, 주최자를 바꾸는 것은 금지
+      allow update: if signedIn()
+        && resource.data.ownerId == uid()
+        && request.resource.data.ownerId == resource.data.ownerId;
+
+      // 롤링페이퍼는 삭제하지 않고 보관 처리한다
+      allow delete: if false;
 
       match /messages/{messageId} {
         allow read: if true;
