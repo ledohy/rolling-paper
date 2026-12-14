@@ -23,6 +23,7 @@ export function BoardPage() {
   const [board, setBoard] = useState<Board | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [messages, setMessages] = useState<Message[]>([])
+  const [messagesLoaded, setMessagesLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<Message | null>(null)
   const toast = useToast()
@@ -47,7 +48,16 @@ export function BoardPage() {
   // 읽을 수 있는 범위의 메시지만 실시간 구독 (공개 전 참여자는 내 메시지만)
   useEffect(() => {
     if (!board) return
-    return boardService.watchMessages(board, user, setMessages, (e) => setError(toErrorMessage(e)))
+    setMessagesLoaded(false)
+    return boardService.watchMessages(
+      board,
+      user,
+      (list) => {
+        setMessages(list)
+        setMessagesLoaded(true)
+      },
+      (e) => setError(toErrorMessage(e)),
+    )
     // board 객체는 메시지 수가 바뀔 때마다 새로 오므로 범위를 바꾸는 값만 의존한다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [board?.id, board?.ownerId, user, isRevealed])
@@ -100,7 +110,16 @@ export function BoardPage() {
         <Link to="/">홈으로</Link>
       </section>
     )
-  if (!board) return <p>불러오는 중...</p>
+  if (!board)
+    return (
+      <section className="card" aria-busy="true">
+        <div className="skeleton skeleton-title" />
+        <div className="skeleton skeleton-line" />
+        <div className="skeleton skeleton-card" />
+      </section>
+    )
+
+  const hasMine = !!user && messages.some((m) => m.authorId === user.uid)
 
   return (
     <section className="card">
@@ -120,6 +139,14 @@ export function BoardPage() {
         </details>
       )}
 
+      {messagesLoaded && messages.length === 0 && (
+        <p className="empty">
+          {state?.kind === 'revealed'
+            ? '아무도 메시지를 남기지 않았어요.'
+            : '아직 내가 남긴 메시지가 없어요. 첫 마음을 남겨보세요!'}
+        </p>
+      )}
+
       <div className={`messages ${layout.containerClass}`}>
         {messages.map((m, i) => (
           <MessageCard
@@ -135,6 +162,10 @@ export function BoardPage() {
 
       {!state?.canWrite() ? (
         <p className="center-muted">{state?.closedReason()}</p>
+      ) : hasMine ? (
+        <p className="center-muted">
+          메시지를 남겼어요. 공개 전까지는 내 카드에서 고치거나 지울 수 있어요.
+        </p>
       ) : user ? (
         <MessageForm onSubmit={writeMessage} />
       ) : (
