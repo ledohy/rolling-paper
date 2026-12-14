@@ -59,7 +59,7 @@ service cloud.firestore {
         && request.resource.data.status == 'active';
 
       // (1) 주최자: 메시지 수·생성 시각은 건드리지 않는다
-      //     공개 전에는 내용 수정 가능(공개 시각은 미래로만), 공개 후에는 보관 상태만 바꿀 수 있다
+      //     공개 전에는 내용 수정 가능(공개 시각은 미래로만), 공개 후에는 보관 상태·카드 배치만 바꿀 수 있다
       allow update: if signedIn()
         && resource.data.ownerId == uid()
         && validBoard(request.resource.data)
@@ -68,7 +68,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == resource.data.createdAt
         && (
           (!revealed(resource.data) && request.resource.data.revealAt > request.time)
-          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'layout'])
         );
 
       // (2) 참여자: 내 메시지를 쓰거나 지우는 것과 '같은 일괄 쓰기'에서만 메시지 수 ±1

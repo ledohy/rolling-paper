@@ -154,9 +154,14 @@ describe('보드 수정·삭제', () => {
     await assertSucceeds(updateDoc(doc(as('alice'), 'boards', SEALED), { title: '새 제목' }))
   })
 
-  it('주최자도 공개 후에는 내용을 못 바꾸고 보관만 할 수 있다', async () => {
+  it('주최자도 공개 후에는 내용을 못 바꾸고 보관·배치만 바꿀 수 있다', async () => {
     await assertFails(updateDoc(doc(as('alice'), 'boards', OPENED), { title: '새 제목' }))
+    await assertSucceeds(updateDoc(doc(as('alice'), 'boards', OPENED), { layout: 'scatter' }))
     await assertSucceeds(updateDoc(doc(as('alice'), 'boards', OPENED), { status: 'archived' }))
+  })
+
+  it('허용되지 않은 배치 값은 거절', async () => {
+    await assertFails(updateDoc(doc(as('alice'), 'boards', SEALED), { layout: 'circle' }))
   })
 
   it('보드는 주최자도 삭제할 수 없다', async () => {
