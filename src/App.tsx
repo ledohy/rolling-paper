@@ -1,15 +1,5 @@
 import { useEffect, useState } from 'react'
 import {
-  createUserWithEmailAndPassword,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-  updateProfile,
-  type User,
-} from 'firebase/auth'
-import {
   addDoc,
   collection,
   deleteDoc,
@@ -21,7 +11,8 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore'
-import { auth, db } from '@/lib/firebase'
+import { db } from '@/lib/firebase'
+import { useAuth } from '@/features/auth/useAuth'
 import { formatRemaining } from '@/lib/countdown'
 import './App.css'
 
@@ -47,7 +38,7 @@ const COLORS = ['#fff6d6', '#ffe1e1', '#dff3e4', '#dfeeff', '#efe4ff']
 const boardIdFromUrl = new URLSearchParams(window.location.search).get('board')
 
 function App() {
-  const [user, setUser] = useState<User | null>(null)
+  const { user, loginWithGoogle, loginWithEmail, signUpWithEmail, logout } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [nickname, setNickname] = useState('')
@@ -64,10 +55,6 @@ function App() {
   const [messages, setMessages] = useState<Message[]>([])
   const [content, setContent] = useState('')
   const [color, setColor] = useState(COLORS[0])
-
-  useEffect(() => {
-    return onAuthStateChanged(auth, (u) => setUser(u))
-  }, [])
 
   useEffect(() => {
     if (!boardIdFromUrl) return
@@ -119,20 +106,6 @@ function App() {
     await loadMessages()
   }
 
-  const loginWithGoogle = async () => {
-    await signInWithPopup(auth, new GoogleAuthProvider())
-  }
-
-  const loginWithEmail = async () => {
-    await signInWithEmailAndPassword(auth, email, password)
-  }
-
-  const signUpWithEmail = async () => {
-    const cred = await createUserWithEmailAndPassword(auth, email, password)
-    await updateProfile(cred.user, { displayName: nickname || (email.split('@')[0] ?? '') })
-    setUser({ ...cred.user })
-  }
-
   useEffect(() => {
     if (!user) return
     getDocs(query(collection(db, 'boards'), where('ownerId', '==', user.uid))).then((snap) => {
@@ -162,7 +135,7 @@ function App() {
         {user ? (
           <div className="header-user">
             <span>{user.displayName ?? user.email}</span>
-            <button onClick={() => signOut(auth)}>로그아웃</button>
+            <button onClick={logout}>로그아웃</button>
           </div>
         ) : (
           <div className="header-login">
@@ -178,8 +151,8 @@ function App() {
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
             />
-            <button onClick={loginWithEmail}>로그인</button>
-            <button onClick={signUpWithEmail}>회원가입</button>
+            <button onClick={() => loginWithEmail(email, password)}>로그인</button>
+            <button onClick={() => signUpWithEmail(email, password, nickname)}>회원가입</button>
             <button onClick={loginWithGoogle}>Google로 로그인</button>
           </div>
         )}
