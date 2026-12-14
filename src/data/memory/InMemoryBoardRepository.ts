@@ -37,4 +37,11 @@ export class InMemoryBoardRepository implements BoardRepository {
     if (!found) throw new Error('not-found')
     this.boards.set(boardId, { ...found, ...patch })
   }
+
+  /** 테스트에서 '지금'을 정할 수 있도록 시계를 주입받는다 */
+  now: () => Date = () => new Date()
+
+  async revealNow(boardId: string): Promise<void> {
+    await this.update(boardId, { revealAt: this.now() })
+  }
 }

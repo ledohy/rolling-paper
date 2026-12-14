@@ -144,6 +144,15 @@ export class BoardService {
     })
   }
 
+  /** 주최자가 '모두 다 썼다' 싶을 때 공개 시각을 기다리지 않고 지금 연다 */
+  async revealNow(user: CurrentUser | null, board: Board) {
+    if (!user || user.uid !== board.ownerId)
+      throw new ServiceError('forbidden', '주최자만 공개할 수 있어요.')
+    if (this.stateOf(board).kind !== 'sealed')
+      throw new ServiceError('closed', '공개 전인 롤링페이퍼만 바로 열 수 있어요.')
+    await this.boards.revealNow(board.id)
+  }
+
   /** 삭제 대신 보관: 참여자들의 메시지는 남기고 더 이상 쓰지 못하게 한다 */
   async setArchived(user: CurrentUser | null, board: Board, archived: boolean) {
     if (!user || user.uid !== board.ownerId)

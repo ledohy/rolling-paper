@@ -27,4 +27,6 @@ export interface BoardRepository {
   ): () => void
   listByOwner(ownerId: string): Promise<Board[]>
   update(boardId: string, patch: BoardPatch): Promise<void>
+  /** 공개 시각을 '지금(서버 시각)'으로 당긴다 */
+  revealNow(boardId: string): Promise<void>
 }

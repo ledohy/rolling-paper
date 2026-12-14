@@ -70,4 +70,9 @@ export class FirestoreBoardRepository implements BoardRepository {
       ...(revealAt ? { revealAt: Timestamp.fromDate(revealAt) } : {}),
     })
   }
+
+  async revealNow(boardId: string): Promise<void> {
+    // 기기 시계가 아니라 서버 시각으로 정해야 보안 규칙(request.time)과 어긋나지 않는다
+    await updateDoc(doc(this.db, 'boards', boardId), { revealAt: serverTimestamp() })
+  }
 }

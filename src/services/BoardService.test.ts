@@ -16,6 +16,7 @@ let service: BoardService
 
 beforeEach(() => {
   boards = new InMemoryBoardRepository()
+  boards.now = () => now
   messages = new InMemoryMessageRepository()
   now = NOW
   service = new BoardService(boards, messages, () => now)
@@ -251,5 +252,16 @@ describe('메시지 수 제한', () => {
         { content: '안녕', color: '#fff' },
       ),
     ).rejects.toMatchObject({ code: 'closed' })
+  })
+})
+
+describe('revealNow', () => {
+  it('주최자는 공개 전 롤링페이퍼를 지금 바로 열 수 있다', async () => {
+    const board = await makeBoard()
+    await expect(service.revealNow(bob, board)).rejects.toMatchObject({ code: 'forbidden' })
+    await service.revealNow(alice, board)
+    const opened = (await boards.get(board.id))!
+    expect(service.stateOf(opened).kind).toBe('revealed')
+    await expect(service.revealNow(alice, opened)).rejects.toMatchObject({ code: 'closed' })
   })
 })
