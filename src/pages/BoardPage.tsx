@@ -109,6 +109,13 @@ export function BoardPage() {
   const revealTime = board?.revealAt?.getTime() ?? Number.POSITIVE_INFINITY
 
   const [confirmArchive, setConfirmArchive] = useState(false)
+  const [confirmReveal, setConfirmReveal] = useState(false)
+
+  const revealNow = async () => {
+    setConfirmReveal(false)
+    if (!board) return
+    await run(() => boardService.revealNow(user, board))
+  }
 
   const toggleArchive = async () => {
     setConfirmArchive(false)
@@ -177,6 +184,7 @@ export function BoardPage() {
             <>
               <p className="muted">정보 고치기 (공개 전에만)</p>
               <BoardInfoForm key={board.revealAt?.getTime()} board={board} onSave={saveInfo} />
+              <button onClick={() => setConfirmReveal(true)}>🎁 지금 바로 열기</button>
             </>
           )}
           <p className="muted">카드 배치</p>
@@ -240,6 +248,14 @@ export function BoardPage() {
           하면 메시지를 남길 수 있어요.
         </p>
       )}
+      <ConfirmDialog
+        open={confirmReveal}
+        title="지금 바로 열까요?"
+        description={`메시지 ${board.messageCount}개가 모두에게 공개되고, 이후에는 아무도 메시지를 남기거나 고칠 수 없어요.`}
+        confirmLabel="지금 열기"
+        onConfirm={revealNow}
+        onCancel={() => setConfirmReveal(false)}
+      />
       <ConfirmDialog
         open={confirmArchive}
         title="롤링페이퍼를 보관할까요?"
