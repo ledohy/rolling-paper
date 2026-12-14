@@ -4,6 +4,7 @@ import {
   deleteDoc,
   doc,
   getDocs,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -11,7 +12,12 @@ import {
   type Firestore,
 } from 'firebase/firestore'
 import type { Message } from '@/domain/message'
-import type { MessagePatch, MessageRepository, NewMessage } from '@/data/MessageRepository'
+import type {
+  MessagePatch,
+  MessageRepository,
+  NewMessage,
+  Unsubscribe,
+} from '@/data/MessageRepository'
 import { messageConverter } from './converters'
 
 export class FirestoreMessageRepository implements MessageRepository {
@@ -30,6 +36,18 @@ export class FirestoreMessageRepository implements MessageRepository {
       query(this.messages(boardId).withConverter(messageConverter), orderBy('createdAt')),
     )
     return snap.docs.map((d) => d.data())
+  }
+
+  subscribe(
+    boardId: string,
+    onChange: (messages: Message[]) => void,
+    onError: (error: Error) => void,
+  ): Unsubscribe {
+    return onSnapshot(
+      query(this.messages(boardId).withConverter(messageConverter), orderBy('createdAt')),
+      (snap) => onChange(snap.docs.map((d) => d.data())),
+      onError,
+    )
   }
 
   async add(boardId: string, input: NewMessage): Promise<string> {

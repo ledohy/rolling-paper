@@ -57,6 +57,14 @@ export class BoardService {
     return this.messages.list(boardId)
   }
 
+  watchMessages(
+    boardId: string,
+    onChange: (messages: Message[]) => void,
+    onError: (error: Error) => void,
+  ) {
+    return this.messages.subscribe(boardId, onChange, onError)
+  }
+
   async createBoard(user: CurrentUser | null, input: CreateBoardInput): Promise<string> {
     if (!user) throw new ServiceError('unauthenticated', '로그인이 필요해요.')
 

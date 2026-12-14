@@ -24,20 +24,19 @@ export function BoardPage() {
       if (found) setBoard(found)
       else setNotFound(true)
     })
-    loadMessages()
   }, [boardId])
 
-  const loadMessages = async () => {
+  // 다른 사람이 남긴 메시지도 새로고침 없이 바로 반영되도록 실시간 구독
+  useEffect(() => {
     if (!boardId) return
-    setMessages(await boardService.listMessages(boardId))
-  }
+    return boardService.watchMessages(boardId, setMessages, (e) => setError(toErrorMessage(e)))
+  }, [boardId])
 
   /** 실패하면 안내 문구를 보여주고 false, 성공하면 true */
   const run = async (action: () => Promise<unknown>) => {
     try {
       setError(null)
       await action()
-      await loadMessages()
       return true
     } catch (e) {
       setError(toErrorMessage(e))

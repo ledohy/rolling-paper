@@ -1,5 +1,10 @@
 import type { Message } from '@/domain/message'
-import type { MessagePatch, MessageRepository, NewMessage } from '@/data/MessageRepository'
+import type {
+  MessagePatch,
+  MessageRepository,
+  NewMessage,
+  Unsubscribe,
+} from '@/data/MessageRepository'
 
 /** 테스트용 저장소: Firestore 없이 메모리에 보관한다 */
 export class InMemoryMessageRepository implements MessageRepository {
@@ -8,6 +13,11 @@ export class InMemoryMessageRepository implements MessageRepository {
 
   async list(boardId: string): Promise<Message[]> {
     return [...this.messages.values()].filter((m) => m.boardId === boardId)
+  }
+
+  subscribe(boardId: string, onChange: (messages: Message[]) => void): Unsubscribe {
+    void this.list(boardId).then(onChange)
+    return () => {}
   }
 
   async add(boardId: string, input: NewMessage): Promise<string> {
