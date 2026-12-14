@@ -92,6 +92,16 @@ export function BoardPage() {
   const layout = layoutOf(board?.layout)
   const revealTime = board?.revealAt?.getTime() ?? Number.POSITIVE_INFINITY
 
+  const [confirmArchive, setConfirmArchive] = useState(false)
+
+  const toggleArchive = async () => {
+    setConfirmArchive(false)
+    if (!board) return
+    const archiving = board.status !== 'archived'
+    const ok = await run(() => boardService.setArchived(user, board, archiving))
+    if (ok) toast.show(archiving ? '보관했어요.' : '보관을 해제했어요.')
+  }
+
   const changeLayout = async (next: LayoutKind) => {
     if (!board) return
     await run(() => boardService.changeLayout(user, board, next))
@@ -134,8 +144,19 @@ export function BoardPage() {
 
       {user?.uid === board.ownerId && (
         <details className="owner-tools">
-          <summary>주최자 메뉴 · 카드 배치 바꾸기</summary>
+          <summary>주최자 메뉴</summary>
+          <p className="muted">카드 배치</p>
           <LayoutPicker value={board.layout} onChange={changeLayout} />
+          <p className="muted">
+            보관하면 더 이상 메시지를 받지 않아요. 남겨진 메시지는 그대로 유지돼요.
+          </p>
+          <button
+            onClick={() =>
+              board.status === 'archived' ? toggleArchive() : setConfirmArchive(true)
+            }
+          >
+            {board.status === 'archived' ? '보관 해제' : '보관하기'}
+          </button>
         </details>
       )}
 
@@ -176,6 +197,14 @@ export function BoardPage() {
           하면 메시지를 남길 수 있어요.
         </p>
       )}
+      <ConfirmDialog
+        open={confirmArchive}
+        title="롤링페이퍼를 보관할까요?"
+        description="보관하면 새 메시지를 받을 수 없어요. 언제든 보관을 해제할 수 있어요."
+        confirmLabel="보관하기"
+        onConfirm={toggleArchive}
+        onCancel={() => setConfirmArchive(false)}
+      />
       <ConfirmDialog
         open={deleting !== null}
         title="내 메시지를 지울까요?"

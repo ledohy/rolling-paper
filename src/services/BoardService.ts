@@ -124,6 +124,13 @@ export class BoardService {
     })
   }
 
+  /** 삭제 대신 보관: 참여자들의 메시지는 남기고 더 이상 쓰지 못하게 한다 */
+  async setArchived(user: CurrentUser | null, board: Board, archived: boolean) {
+    if (!user || user.uid !== board.ownerId)
+      throw new ServiceError('forbidden', '주최자만 보관할 수 있어요.')
+    await this.boards.update(board.id, { status: archived ? 'archived' : 'active' })
+  }
+
   async changeLayout(user: CurrentUser | null, board: Board, layout: LayoutKind) {
     if (!user || user.uid !== board.ownerId)
       throw new ServiceError('forbidden', '주최자만 배치를 바꿀 수 있어요.')

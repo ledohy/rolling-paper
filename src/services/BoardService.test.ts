@@ -197,3 +197,18 @@ describe('changeLayout', () => {
     expect((await boards.get(board.id))?.layout).toBe('scatter')
   })
 })
+
+describe('setArchived', () => {
+  it('주최자만 보관할 수 있고, 보관하면 메시지를 남길 수 없다', async () => {
+    const board = await makeBoard()
+    await expect(service.setArchived(bob, board, true)).rejects.toMatchObject({
+      code: 'forbidden',
+    })
+    await service.setArchived(alice, board, true)
+    const archived = (await boards.get(board.id))!
+    expect(archived.status).toBe('archived')
+    await expect(
+      service.writeMessage(bob, archived, { content: '안녕', color: '#fff' }),
+    ).rejects.toMatchObject({ code: 'closed' })
+  })
+})
