@@ -12,7 +12,11 @@ type Props = {
 
 export function MessageCard({ message, editable, onEdit, onDelete, style }: Props) {
   return (
-    <article className="message" style={{ ...style, background: message.color }}>
+    <article
+      className={`message font-${message.style.font}`}
+      style={{ ...style, background: message.color }}
+    >
+      {message.style.sticker && <span className="sticker">{message.style.sticker}</span>}
       <p>{message.content}</p>
       <small>From. {message.authorName}</small>
       {editable && (

@@ -1,6 +1,6 @@
 import type { Board, LayoutKind } from '@/domain/board'
 import { boardStateOf, type BoardState } from '@/domain/boardState'
-import type { Message } from '@/domain/message'
+import { DEFAULT_MESSAGE_STYLE, type Message, type MessageStyle } from '@/domain/message'
 import type { BoardRepository } from '@/data/BoardRepository'
 import type { MessagePatch, MessageRepository } from '@/data/MessageRepository'
 import { ServiceError } from './ServiceError'
@@ -27,6 +27,7 @@ export type CreateBoardInput = {
 export type WriteMessageInput = {
   content: string
   color: string
+  style?: MessageStyle
 }
 
 /** 보안 규칙상 작성자명은 1~30자: 비어 있으면 이메일 앞부분, 그것도 없으면 '익명' */
@@ -147,6 +148,7 @@ export class BoardService {
       authorName: displayNameOf(user),
       content,
       color: input.color,
+      style: input.style ?? DEFAULT_MESSAGE_STYLE,
     })
   }
 

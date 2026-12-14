@@ -13,7 +13,7 @@ import type { LayoutKind } from '@/domain/board'
 import { BoardHeader } from '@/components/board/BoardHeader'
 import { SealedBanner } from '@/components/board/SealedBanner'
 import { MessageCard } from '@/components/board/MessageCard'
-import { MessageForm } from '@/components/board/MessageForm'
+import { MessageForm, type MessageInput } from '@/components/board/MessageForm'
 
 export function BoardPage() {
   const { boardId } = useParams()
@@ -81,7 +81,7 @@ export function BoardPage() {
     await run(() => boardService.changeLayout(user, board, next))
   }
 
-  const writeMessage = async (input: { content: string; color: string }) => {
+  const writeMessage = async (input: MessageInput) => {
     if (!board) return false
     return run(() => boardService.writeMessage(user, board, input))
   }
