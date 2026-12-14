@@ -1,0 +1,22 @@
+import type { Board } from '@/domain/board'
+import type { BoardRepository, NewBoard } from '@/data/BoardRepository'
+
+/** 테스트용 저장소: Firestore 없이 메모리에 보관한다 */
+export class InMemoryBoardRepository implements BoardRepository {
+  readonly boards = new Map<string, Board>()
+  private seq = 0
+
+  async create(input: NewBoard): Promise<string> {
+    const id = `board-${++this.seq}`
+    this.boards.set(id, { id, ...input, createdAt: new Date() })
+    return id
+  }
+
+  async get(boardId: string): Promise<Board | null> {
+    return this.boards.get(boardId) ?? null
+  }
+
+  async listByOwner(ownerId: string): Promise<Board[]> {
+    return [...this.boards.values()].filter((b) => b.ownerId === ownerId)
+  }
+}
