@@ -9,6 +9,10 @@ import { LoggingMessageRepository } from './decorators/LoggingMessageRepository'
 
 const db = getFirestore(getFirebase().app)
 
+if (import.meta.env.DEV) {
+  void import('./devAttackTools').then((m) => m.installDevAttackTools(db))
+}
+
 /** 앱에서 사용할 저장소 구현체를 한곳에서 정한다 */
 export const boardRepository: BoardRepository = new FirestoreBoardRepository(db)
 // Firestore 구현을 재시도 → 로그 순으로 감싼다. 화면·서비스는 감싸졌는지 알 필요가 없다.
