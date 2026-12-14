@@ -8,6 +8,8 @@ import { toErrorMessage } from '@/lib/errorMessage'
 import { useNow } from '@/lib/useNow'
 import { boardStateOf } from '@/domain/boardState'
 import { layoutOf } from '@/features/layout/layoutStrategies'
+import { LayoutPicker } from '@/components/board/LayoutPicker'
+import type { LayoutKind } from '@/domain/board'
 import { BoardHeader } from '@/components/board/BoardHeader'
 import { SealedBanner } from '@/components/board/SealedBanner'
 import { MessageCard } from '@/components/board/MessageCard'
@@ -74,6 +76,11 @@ export function BoardPage() {
   const layout = layoutOf(board?.layout)
   const revealTime = board?.revealAt?.getTime() ?? Number.POSITIVE_INFINITY
 
+  const changeLayout = async (next: LayoutKind) => {
+    if (!board) return
+    await run(() => boardService.changeLayout(user, board, next))
+  }
+
   const writeMessage = async (input: { content: string; color: string }) => {
     if (!board) return false
     return run(() => boardService.writeMessage(user, board, input))
@@ -98,6 +105,13 @@ export function BoardPage() {
 
       {state?.kind === 'sealed' && (
         <SealedBanner messageCount={board.messageCount} remainingMs={revealTime - now.getTime()} />
+      )}
+
+      {user?.uid === board.ownerId && (
+        <details className="owner-tools">
+          <summary>주최자 메뉴 · 카드 배치 바꾸기</summary>
+          <LayoutPicker value={board.layout} onChange={changeLayout} />
+        </details>
       )}
 
       <div className={`messages ${layout.containerClass}`}>

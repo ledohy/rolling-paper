@@ -186,3 +186,14 @@ describe('displayNameOf', () => {
     expect(displayNameOf({ uid: 'x', displayName: 'a'.repeat(40), email: null })).toHaveLength(30)
   })
 })
+
+describe('changeLayout', () => {
+  it('주최자만 배치를 바꿀 수 있다', async () => {
+    const board = await makeBoard()
+    await expect(service.changeLayout(bob, board, 'scatter')).rejects.toMatchObject({
+      code: 'forbidden',
+    })
+    await service.changeLayout(alice, board, 'scatter')
+    expect((await boards.get(board.id))?.layout).toBe('scatter')
+  })
+})

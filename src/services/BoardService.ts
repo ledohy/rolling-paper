@@ -123,6 +123,12 @@ export class BoardService {
     })
   }
 
+  async changeLayout(user: CurrentUser | null, board: Board, layout: LayoutKind) {
+    if (!user || user.uid !== board.ownerId)
+      throw new ServiceError('forbidden', '주최자만 배치를 바꿀 수 있어요.')
+    await this.boards.update(board.id, { layout })
+  }
+
   async writeMessage(user: CurrentUser | null, board: Board, input: WriteMessageInput) {
     if (!user) throw new ServiceError('unauthenticated', '로그인하면 메시지를 남길 수 있어요.')
     const state = this.stateOf(board)

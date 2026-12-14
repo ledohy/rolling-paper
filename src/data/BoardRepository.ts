@@ -8,6 +8,8 @@ export type NewBoard = {
   layout?: LayoutKind
 }
 
+export type BoardPatch = Partial<Pick<Board, 'layout' | 'status'>>
+
 /**
  * Repository: 롤링페이퍼 데이터를 어디에 어떻게 저장하는지 감춘다.
  * 화면과 규칙 코드는 이 인터페이스에만 의존하고, Firestore 세부 사항은 구현체가 맡는다.
@@ -22,4 +24,5 @@ export interface BoardRepository {
     onError: (error: Error) => void,
   ): () => void
   listByOwner(ownerId: string): Promise<Board[]>
+  update(boardId: string, patch: BoardPatch): Promise<void>
 }
