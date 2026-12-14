@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import {
   addDoc,
   collection,
@@ -22,6 +22,7 @@ export function BoardPage() {
   const { boardId } = useParams()
   const { user } = useAuth()
   const [board, setBoard] = useState<Board | null>(null)
+  const [notFound, setNotFound] = useState(false)
   const [messages, setMessages] = useState<Message[]>([])
   const [content, setContent] = useState('')
   const [color, setColor] = useState(COLORS[0])
@@ -31,6 +32,8 @@ export function BoardPage() {
     getDoc(doc(db, 'boards', boardId)).then((snap) => {
       if (snap.exists()) {
         setBoard({ id: snap.id, ...(snap.data() as Omit<Board, 'id'>) })
+      } else {
+        setNotFound(true)
       }
     })
     loadMessages()
@@ -76,6 +79,14 @@ export function BoardPage() {
     await loadMessages()
   }
 
+  if (notFound)
+    return (
+      <section className="card">
+        <h2>롤링페이퍼를 찾을 수 없어요</h2>
+        <p>링크가 잘못됐거나 삭제된 롤링페이퍼예요.</p>
+        <Link to="/">홈으로</Link>
+      </section>
+    )
   if (!board) return <p>불러오는 중...</p>
 
   return (
