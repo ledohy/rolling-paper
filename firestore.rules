@@ -1,10 +1,21 @@
 rules_version = '2';
 
-// 테스트 모드: 기한까지 누구나 읽고 쓸 수 있다. (초안 단계용, 이후 반드시 잠근다)
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if request.time < timestamp.date(2027, 1, 12);
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // 1단계: 읽기는 아직 모두 허용, 쓰기는 로그인한 사용자만
+    match /boards/{boardId} {
+      allow read: if true;
+      allow write: if signedIn();
+
+      match /messages/{messageId} {
+        allow read: if true;
+        allow write: if signedIn();
+      }
     }
   }
 }
