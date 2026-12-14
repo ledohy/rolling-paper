@@ -22,12 +22,6 @@
   gap: 8px;
 }
 
-.header-login {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
 .card {
   display: flex;
   flex-direction: column;
@@ -343,4 +337,54 @@ button.primary {
 .chip.selected {
   border-color: var(--color-primary);
   background: #fff0eb;
+}
+
+.auth-card {
+  max-width: 400px;
+  margin: 32px auto;
+}
+
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tab {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--color-muted);
+}
+
+.tab.selected {
+  color: var(--color-text);
+  border-bottom: 2px solid var(--color-primary);
+  font-weight: 600;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auth-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+
+.divider {
+  text-align: center;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.header-name {
+  color: var(--color-muted);
+  font-size: 0.9rem;
 }

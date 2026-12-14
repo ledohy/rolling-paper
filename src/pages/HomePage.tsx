@@ -21,7 +21,11 @@ export function HomePage() {
           </Link>
         </div>
       ) : (
-        <p className="center-muted">위에서 로그인하면 롤링페이퍼를 만들 수 있어요.</p>
+        <div className="hero-actions">
+          <Link className="button primary" to="/login" state={{ from: '/new' }}>
+            로그인하고 시작하기
+          </Link>
+        </div>
       )}
     </section>
   )

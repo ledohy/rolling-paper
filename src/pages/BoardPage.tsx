@@ -132,7 +132,12 @@ export function BoardPage() {
       ) : user ? (
         <MessageForm onSubmit={writeMessage} />
       ) : (
-        <p className="center-muted">로그인하면 메시지를 남길 수 있어요.</p>
+        <p className="center-muted">
+          <Link to="/login" state={{ from: `/b/${board.id}` }}>
+            로그인
+          </Link>
+          하면 메시지를 남길 수 있어요.
+        </p>
       )}
     </section>
   )

@@ -5,6 +5,7 @@ import { LegacyBoardRedirect } from '@/components/LegacyBoardRedirect'
 import { BoardPage } from '@/pages/BoardPage'
 import { CreateBoardPage } from '@/pages/CreateBoardPage'
 import { MyBoardsPage } from '@/pages/MyBoardsPage'
+import { LoginPage } from '@/pages/LoginPage'
 import './App.css'
 
 function App() {
@@ -16,6 +17,7 @@ function App() {
           <AuthGate>
             <Routes>
               <Route path="/" element={<LegacyBoardRedirect />} />
+              <Route path="/login" element={<LoginPage />} />
               <Route path="/new" element={<CreateBoardPage />} />
               <Route path="/me" element={<MyBoardsPage />} />
               <Route path="/b/:boardId" element={<BoardPage />} />
