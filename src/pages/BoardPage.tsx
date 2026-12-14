@@ -14,9 +14,10 @@ import {
 import { db } from '@/lib/firebase'
 import { formatRemaining } from '@/lib/countdown'
 import { useAuth } from '@/features/auth/useAuth'
-import type { Board, Message } from '@/types'
-
-const COLORS = ['#fff6d6', '#ffe1e1', '#dff3e4', '#dfeeff', '#efe4ff']
+import type { Board } from '@/domain/board'
+import { MESSAGE_COLORS, type Message } from '@/domain/message'
+import { boardConverter, messageConverter } from '@/data/firestore/converters'
+import { formatDateTime } from '@/lib/date'
 
 export function BoardPage() {
   const { boardId } = useParams()
@@ -25,13 +26,13 @@ export function BoardPage() {
   const [notFound, setNotFound] = useState(false)
   const [messages, setMessages] = useState<Message[]>([])
   const [content, setContent] = useState('')
-  const [color, setColor] = useState(COLORS[0])
+  const [color, setColor] = useState<string>(MESSAGE_COLORS[0])
 
   useEffect(() => {
     if (!boardId) return
-    getDoc(doc(db, 'boards', boardId)).then((snap) => {
+    getDoc(doc(db, 'boards', boardId).withConverter(boardConverter)).then((snap) => {
       if (snap.exists()) {
-        setBoard({ id: snap.id, ...(snap.data() as Omit<Board, 'id'>) })
+        setBoard(snap.data())
       } else {
         setNotFound(true)
       }
@@ -42,9 +43,12 @@ export function BoardPage() {
   const loadMessages = async () => {
     if (!boardId) return
     const snap = await getDocs(
-      query(collection(db, 'boards', boardId, 'messages'), orderBy('createdAt')),
+      query(
+        collection(db, 'boards', boardId, 'messages').withConverter(messageConverter),
+        orderBy('createdAt'),
+      ),
     )
-    setMessages(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Message, 'id'>) })))
+    setMessages(snap.docs.map((d) => d.data()))
   }
 
   const editMessage = async (m: Message) => {
@@ -62,7 +66,8 @@ export function BoardPage() {
     await loadMessages()
   }
 
-  const revealTime = board ? new Date(board.revealAt).getTime() : 0
+  // 공개 시각을 알 수 없는 예전 데이터는 열지 않는다
+  const revealTime = board?.revealAt?.getTime() ?? Number.POSITIVE_INFINITY
   const isRevealed = Date.now() >= revealTime
 
   const writeMessage = async () => {
@@ -101,7 +106,7 @@ export function BoardPage() {
       >
         공유 링크 복사
       </button>
-      <p>공개 시각: {board.revealAt}</p>
+      <p>공개 시각: {formatDateTime(board.revealAt)}</p>
 
       {!isRevealed && (
         <div className="sealed">
@@ -137,7 +142,7 @@ export function BoardPage() {
             onChange={(e) => setContent(e.target.value)}
           />
           <div className="color-picker">
-            {COLORS.map((c) => (
+            {MESSAGE_COLORS.map((c) => (
               <button
                 key={c}
                 className={c === color ? 'color selected' : 'color'}

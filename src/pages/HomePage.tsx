@@ -3,7 +3,9 @@ import { Link } from 'react-router'
 import { addDoc, collection, getDocs, query, where } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { useAuth } from '@/features/auth/useAuth'
-import type { Board } from '@/types'
+import type { Board } from '@/domain/board'
+import { boardConverter } from '@/data/firestore/converters'
+import { formatDateTime } from '@/lib/date'
 
 export function HomePage() {
   const { user } = useAuth()
@@ -16,8 +18,13 @@ export function HomePage() {
 
   useEffect(() => {
     if (!user) return
-    getDocs(query(collection(db, 'boards'), where('ownerId', '==', user.uid))).then((snap) => {
-      setMyBoards(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Board, 'id'>) })))
+    getDocs(
+      query(
+        collection(db, 'boards').withConverter(boardConverter),
+        where('ownerId', '==', user.uid),
+      ),
+    ).then((snap) => {
+      setMyBoards(snap.docs.map((d) => d.data()))
     })
   }, [user, createdBoardId])
 
@@ -69,7 +76,8 @@ export function HomePage() {
         <ul>
           {myBoards.map((b) => (
             <li key={b.id}>
-              <Link to={`/b/${b.id}`}>{b.title}</Link> · To. {b.recipientName} · {b.revealAt}
+              <Link to={`/b/${b.id}`}>{b.title}</Link> · To. {b.recipientName} ·{' '}
+              {formatDateTime(b.revealAt)}
             </li>
           ))}
         </ul>
