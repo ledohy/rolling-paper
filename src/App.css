@@ -530,3 +530,8 @@ button.danger {
 .board-item:hover {
   border-color: var(--color-primary);
 }
+
+.card.center {
+  align-items: center;
+  text-align: center;
+}

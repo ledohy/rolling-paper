@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth/useAuth'
+import { usePageTitle } from '@/lib/usePageTitle'
 import { boardService } from '@/services'
 import { toErrorMessage } from '@/lib/errorMessage'
 import { clock } from '@/lib/clock'
@@ -16,6 +17,7 @@ const STEP_TITLES: Record<DraftStep, string> = {
 }
 
 export function CreateBoardPage() {
+  usePageTitle('새 롤링페이퍼')
   const { user } = useAuth()
   const navigate = useNavigate()
 

@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth/useAuth'
+import { usePageTitle } from '@/lib/usePageTitle'
 import { authErrorMessage } from '@/features/auth/authErrors'
 
 type Mode = 'login' | 'signup'
 
 export function LoginPage() {
+  usePageTitle('로그인')
   const { user, loginWithEmail, signUpWithEmail, loginWithGoogle } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()

@@ -1,7 +1,9 @@
 import { Link } from 'react-router'
 import { useAuth } from '@/features/auth/useAuth'
+import { usePageTitle } from '@/lib/usePageTitle'
 
 export function HomePage() {
+  usePageTitle()
   const { user } = useAuth()
 
   return (

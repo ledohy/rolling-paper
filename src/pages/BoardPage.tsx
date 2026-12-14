@@ -8,6 +8,7 @@ import { toErrorMessage } from '@/lib/errorMessage'
 import { useToast } from '@/features/toast/useToast'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { useNow } from '@/lib/useNow'
+import { usePageTitle } from '@/lib/usePageTitle'
 import { boardStateOf } from '@/domain/boardState'
 import { layoutOf } from '@/features/layout/layoutStrategies'
 import { LayoutPicker } from '@/components/board/LayoutPicker'
@@ -42,6 +43,7 @@ export function BoardPage() {
 
   // 시계를 구독해 공개 시각이 지나는 순간 상태가 바뀌고, 메시지 구독 범위도 다시 정해진다
   const now = useNow()
+  usePageTitle(board ? `${board.recipientName}에게 · ${board.title}` : undefined)
   const state = board ? boardStateOf(board, now) : null
   const isRevealed = state?.kind === 'revealed'
 
@@ -114,10 +116,14 @@ export function BoardPage() {
 
   if (notFound)
     return (
-      <section className="card">
+      <section className="card center">
         <h2>롤링페이퍼를 찾을 수 없어요</h2>
-        <p>링크가 잘못됐거나 삭제된 롤링페이퍼예요.</p>
-        <Link to="/">홈으로</Link>
+        <p className="muted">
+          링크가 잘못됐거나 없어진 롤링페이퍼예요. 보낸 사람에게 링크를 다시 받아주세요.
+        </p>
+        <Link className="button" to="/">
+          홈으로
+        </Link>
       </section>
     )
   if (!board)

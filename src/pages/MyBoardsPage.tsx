@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { useAuth } from '@/features/auth/useAuth'
+import { usePageTitle } from '@/lib/usePageTitle'
 import type { Board } from '@/domain/board'
 import { boardStateOf } from '@/domain/boardState'
 import { boardService } from '@/services'
@@ -24,6 +25,7 @@ export function sortBoards(boards: Board[], now: Date): Board[] {
 }
 
 export function MyBoardsPage() {
+  usePageTitle('내 롤링페이퍼')
   const { user } = useAuth()
   const now = useNow()
   const [boards, setBoards] = useState<Board[] | null>(null)
