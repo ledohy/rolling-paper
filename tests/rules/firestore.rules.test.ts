@@ -270,6 +270,14 @@ describe('공개 전 메시지 쓰기', () => {
     )
   })
 
+  it('메시지가 100개 찬 롤링페이퍼에는 쓸 수 없다', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore() as unknown as Firestore
+      await setDoc(doc(db, 'boards', 'full-board'), boardData(future(), { messageCount: 100 }))
+    })
+    await assertFails(writeMessageBatch(as('carol'), 'full-board', 'carol'))
+  })
+
   it('보관된 롤링페이퍼에는 쓸 수 없다', async () => {
     await assertFails(writeMessageBatch(as('carol'), ARCHIVED, 'carol'))
   })
