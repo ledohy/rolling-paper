@@ -103,3 +103,9 @@
 .color.selected {
   border-color: var(--color-text);
 }
+
+.center-muted {
+  text-align: center;
+  color: var(--color-muted);
+  padding: 32px 0;
+}
