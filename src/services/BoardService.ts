@@ -21,6 +21,12 @@ export type WriteMessageInput = {
   color: string
 }
 
+/** 보안 규칙상 작성자명은 1~30자: 비어 있으면 이메일 앞부분, 그것도 없으면 '익명' */
+export function displayNameOf(user: CurrentUser): string {
+  const name = user.displayName?.trim() || user.email?.split('@')[0] || '익명'
+  return name.slice(0, 30)
+}
+
 /**
  * Facade: 화면은 이 클래스의 메서드 하나만 호출하면 된다.
  * 로그인 확인, 입력 검사, 공개 여부·작성자 권한 확인, 저장소 호출 순서를 여기서 조율한다.
@@ -123,7 +129,7 @@ export class BoardService {
 
     return this.messages.add(board.id, {
       authorId: user.uid,
-      authorName: user.displayName ?? user.email?.split('@')[0] ?? '익명',
+      authorName: displayNameOf(user),
       content,
       color: input.color,
     })

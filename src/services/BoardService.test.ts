@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { InMemoryBoardRepository } from '@/data/memory/InMemoryBoardRepository'
 import { InMemoryMessageRepository } from '@/data/memory/InMemoryMessageRepository'
 import type { Board } from '@/domain/board'
-import { BoardService, type CurrentUser } from './BoardService'
+import { BoardService, displayNameOf, type CurrentUser } from './BoardService'
 
 const NOW = new Date('2026-12-14T12:00:00+09:00')
 const LATER = new Date('2026-12-25T18:00:00+09:00')
@@ -175,5 +175,13 @@ describe('watchMessages', () => {
     expect(await collect(board, alice)).toHaveLength(2)
     now = LATER
     expect(await collect(board, null)).toHaveLength(2)
+  })
+})
+
+describe('displayNameOf', () => {
+  it('이름이 빈 문자열이어도 이메일 앞부분을 쓰고, 30자로 자른다', () => {
+    expect(displayNameOf({ uid: 'x', displayName: '  ', email: 'zoe@test.com' })).toBe('zoe')
+    expect(displayNameOf({ uid: 'x', displayName: null, email: null })).toBe('익명')
+    expect(displayNameOf({ uid: 'x', displayName: 'a'.repeat(40), email: null })).toHaveLength(30)
   })
 })
