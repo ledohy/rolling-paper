@@ -212,3 +212,31 @@ describe('setArchived', () => {
     ).rejects.toMatchObject({ code: 'closed' })
   })
 })
+
+describe('updateBoardInfo', () => {
+  it('주최자는 공개 전에 공개 시각을 미룰 수 있다', async () => {
+    const board = await makeBoard()
+    const postponed = new Date(LATER.getTime() + 24 * 60 * 60 * 1000)
+    await service.updateBoardInfo(alice, board, {
+      title: '생일 축하해',
+      recipientName: '동현',
+      revealAt: postponed,
+    })
+    expect((await boards.get(board.id))?.revealAt).toEqual(postponed)
+  })
+
+  it('주최자가 아니거나, 이미 공개됐거나, 과거로 당기면 거절', async () => {
+    const board = await makeBoard()
+    const input = { title: 't', recipientName: 'r', revealAt: LATER }
+    await expect(service.updateBoardInfo(bob, board, input)).rejects.toMatchObject({
+      code: 'forbidden',
+    })
+    await expect(
+      service.updateBoardInfo(alice, board, { ...input, revealAt: new Date(NOW.getTime() - 1) }),
+    ).rejects.toMatchObject({ code: 'invalid' })
+    now = LATER
+    await expect(service.updateBoardInfo(alice, board, input)).rejects.toMatchObject({
+      code: 'closed',
+    })
+  })
+})

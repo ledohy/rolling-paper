@@ -124,6 +124,26 @@ export class BoardService {
     })
   }
 
+  /** 주최자가 공개 전에 제목·받는 사람·공개 시각을 고친다 (공개 시각 연기 등) */
+  async updateBoardInfo(user: CurrentUser | null, board: Board, input: CreateBoardInput) {
+    if (!user || user.uid !== board.ownerId)
+      throw new ServiceError('forbidden', '주최자만 고칠 수 있어요.')
+    if (this.stateOf(board).kind !== 'sealed')
+      throw new ServiceError('closed', '공개 전인 롤링페이퍼만 고칠 수 있어요.')
+
+    const problem =
+      boardTitleRules().validate(input.title) ??
+      recipientRules().validate(input.recipientName) ??
+      revealRules().validate({ revealAt: input.revealAt, now: this.now() })
+    if (problem) throw new ServiceError('invalid', problem)
+
+    await this.boards.update(board.id, {
+      title: input.title.trim(),
+      recipientName: input.recipientName.trim(),
+      revealAt: input.revealAt as Date,
+    })
+  }
+
   /** 삭제 대신 보관: 참여자들의 메시지는 남기고 더 이상 쓰지 못하게 한다 */
   async setArchived(user: CurrentUser | null, board: Board, archived: boolean) {
     if (!user || user.uid !== board.ownerId)

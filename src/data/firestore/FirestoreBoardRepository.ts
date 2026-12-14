@@ -64,6 +64,10 @@ export class FirestoreBoardRepository implements BoardRepository {
   }
 
   async update(boardId: string, patch: BoardPatch): Promise<void> {
-    await updateDoc(doc(this.db, 'boards', boardId), patch)
+    const { revealAt, ...rest } = patch
+    await updateDoc(doc(this.db, 'boards', boardId), {
+      ...rest,
+      ...(revealAt ? { revealAt: Timestamp.fromDate(revealAt) } : {}),
+    })
   }
 }

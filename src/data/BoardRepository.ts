@@ -8,7 +8,9 @@ export type NewBoard = {
   layout?: LayoutKind
 }
 
-export type BoardPatch = Partial<Pick<Board, 'layout' | 'status'>>
+export type BoardPatch = Partial<
+  Pick<Board, 'layout' | 'status' | 'title' | 'recipientName'> & { revealAt: Date }
+>
 
 /**
  * Repository: 롤링페이퍼 데이터를 어디에 어떻게 저장하는지 감춘다.
