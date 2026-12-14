@@ -46,4 +46,13 @@ describe('MessageForm (편집기 화면)', () => {
     expect(textarea).toHaveProperty('value', '')
     expect(screen.getByRole('button', { name: /되돌리기/ })).toHaveProperty('disabled', true)
   })
+  it('꾸미기 버튼에서 ⌘/Ctrl+Shift+Z로 되돌린다 (입력창에서는 글자 되돌리기를 방해하지 않음)', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<MessageForm onSubmit={vi.fn()} />)
+    const round = screen.getByRole('radio', { name: '둥근' })
+    await user.click(round)
+    expect(container.querySelector('.preview')?.className).toContain('font-round')
+    await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}')
+    expect(container.querySelector('.preview')?.className).toContain('font-default')
+  })
 })
