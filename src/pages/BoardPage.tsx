@@ -5,7 +5,6 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDoc,
   getDocs,
   orderBy,
   query,
@@ -17,7 +16,8 @@ import { formatRemaining } from '@/lib/countdown'
 import { useAuth } from '@/features/auth/useAuth'
 import type { Board } from '@/domain/board'
 import { MESSAGE_COLORS, type Message } from '@/domain/message'
-import { boardConverter, messageConverter } from '@/data/firestore/converters'
+import { messageConverter } from '@/data/firestore/converters'
+import { boardRepository } from '@/data'
 import { formatDateTime } from '@/lib/date'
 
 export function BoardPage() {
@@ -31,12 +31,9 @@ export function BoardPage() {
 
   useEffect(() => {
     if (!boardId) return
-    getDoc(doc(db, 'boards', boardId).withConverter(boardConverter)).then((snap) => {
-      if (snap.exists()) {
-        setBoard(snap.data())
-      } else {
-        setNotFound(true)
-      }
+    boardRepository.get(boardId).then((found) => {
+      if (found) setBoard(found)
+      else setNotFound(true)
     })
     loadMessages()
   }, [boardId])

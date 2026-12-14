@@ -1,18 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import {
-  addDoc,
-  collection,
-  getDocs,
-  query,
-  serverTimestamp,
-  Timestamp,
-  where,
-} from 'firebase/firestore'
-import { db } from '@/lib/firebase'
 import { useAuth } from '@/features/auth/useAuth'
 import type { Board } from '@/domain/board'
-import { boardConverter } from '@/data/firestore/converters'
+import { boardRepository } from '@/data'
 import { formatDateTime } from '@/lib/date'
 
 export function HomePage() {
@@ -27,14 +17,7 @@ export function HomePage() {
 
   useEffect(() => {
     if (!user) return
-    getDocs(
-      query(
-        collection(db, 'boards').withConverter(boardConverter),
-        where('ownerId', '==', user.uid),
-      ),
-    ).then((snap) => {
-      setMyBoards(snap.docs.map((d) => d.data()))
-    })
+    boardRepository.listByOwner(user.uid).then(setMyBoards)
   }, [user, createdBoardId])
 
   const createBoard = async () => {
@@ -49,14 +32,13 @@ export function HomePage() {
       return
     }
     setError(null)
-    const ref = await addDoc(collection(db, 'boards'), {
+    const id = await boardRepository.create({
       ownerId: user.uid,
       title,
       recipientName,
-      revealAt: Timestamp.fromDate(revealDate),
-      createdAt: serverTimestamp(),
+      revealAt: revealDate,
     })
-    setCreatedBoardId(ref.id)
+    setCreatedBoardId(id)
     setTitle('')
     setRecipientName('')
     setRevealAt('')
