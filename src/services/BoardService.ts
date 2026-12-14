@@ -1,4 +1,5 @@
 import type { Board } from '@/domain/board'
+import { boardStateOf, type BoardState } from '@/domain/boardState'
 import type { Message } from '@/domain/message'
 import type { BoardRepository } from '@/data/BoardRepository'
 import type { MessagePatch, MessageRepository } from '@/data/MessageRepository'
@@ -46,9 +47,12 @@ export class BoardService {
     this.now = now
   }
 
+  stateOf(board: Board): BoardState {
+    return boardStateOf(board, this.now())
+  }
+
   isRevealed(board: Board): boolean {
-    if (!board.revealAt) return false
-    return this.now().getTime() >= board.revealAt.getTime()
+    return this.stateOf(board).readableScope(board, null) === 'all'
   }
 
   getBoard(boardId: string) {
@@ -83,12 +87,10 @@ export class BoardService {
     onChange: (messages: Message[]) => void,
     onError: (error: Error) => void,
   ): () => void {
-    if (this.isRevealed(board) || (user && board.ownerId === user.uid)) {
-      return this.messages.subscribe(board.id, {}, onChange, onError)
-    }
-    if (user) {
+    const scope = this.stateOf(board).readableScope(board, user)
+    if (scope === 'all') return this.messages.subscribe(board.id, {}, onChange, onError)
+    if (scope === 'mine' && user)
       return this.messages.subscribe(board.id, { authorId: user.uid }, onChange, onError)
-    }
     onChange([])
     return () => {}
   }
@@ -114,10 +116,8 @@ export class BoardService {
 
   async writeMessage(user: CurrentUser | null, board: Board, input: WriteMessageInput) {
     if (!user) throw new ServiceError('unauthenticated', '로그인하면 메시지를 남길 수 있어요.')
-    if (this.isRevealed(board))
-      throw new ServiceError('closed', '이미 공개된 롤링페이퍼에는 메시지를 남길 수 없어요.')
-    if (board.status === 'archived')
-      throw new ServiceError('closed', '보관된 롤링페이퍼에는 메시지를 남길 수 없어요.')
+    const state = this.stateOf(board)
+    if (!state.canWrite()) throw new ServiceError('closed', state.closedReason() ?? '')
 
     const content = input.content.trim()
     if (content.length === 0) throw new ServiceError('invalid', '메시지를 입력해주세요.')
@@ -156,7 +156,7 @@ export class BoardService {
     if (!user) throw new ServiceError('unauthenticated', '로그인이 필요해요.')
     if (message.authorId !== user.uid)
       throw new ServiceError('forbidden', '내가 쓴 메시지만 바꿀 수 있어요.')
-    if (this.isRevealed(board))
-      throw new ServiceError('closed', '공개된 뒤에는 메시지를 바꿀 수 없어요.')
+    const state = this.stateOf(board)
+    if (!state.canChangeMessage()) throw new ServiceError('closed', state.closedReason() ?? '')
   }
 }
