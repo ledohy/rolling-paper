@@ -12,6 +12,8 @@ import { usePageTitle } from '@/lib/usePageTitle'
 import { boardStateOf } from '@/domain/boardState'
 import { layoutOf } from '@/features/layout/layoutStrategies'
 import { LayoutPicker } from '@/components/board/LayoutPicker'
+import { Confetti } from '@/components/board/Confetti'
+import { useTransition } from '@/lib/useTransition'
 import { BoardInfoForm, type BoardInfoInput } from '@/components/board/BoardInfoForm'
 import type { LayoutKind } from '@/domain/board'
 import { BoardHeader } from '@/components/board/BoardHeader'
@@ -48,6 +50,14 @@ export function BoardPage() {
   usePageTitle(board ? `${board.recipientName}에게 · ${board.title}` : undefined)
   const state = board ? boardStateOf(board, now) : null
   const isRevealed = state?.kind === 'revealed'
+
+  // 화면을 보고 있는 동안 공개 시각이 되면 축하 효과
+  const [celebrating, setCelebrating] = useState(false)
+  useTransition(state?.kind, 'sealed', 'revealed', () => {
+    setCelebrating(true)
+    toast.show(`${board?.recipientName}님의 롤링페이퍼가 열렸어요! 🎉`, 'success')
+    setTimeout(() => setCelebrating(false), 4000)
+  })
 
   const subscriptionKey = `${board?.id}:${user?.uid ?? '-'}:${isRevealed}`
   const messagesLoaded = loadedFor === subscriptionKey
@@ -150,6 +160,7 @@ export function BoardPage() {
 
   return (
     <section className="card">
+      {celebrating && <Confetti />}
       {error && <p className="error">{error}</p>}
       <BoardHeader board={board} />
 
