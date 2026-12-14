@@ -28,6 +28,8 @@ describe('boardFromData', () => {
       title: '제목 없음',
       recipientName: '',
       revealAt: null,
+      messageCount: 0,
+      status: 'active',
       createdAt: null,
     })
   })

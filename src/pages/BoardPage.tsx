@@ -20,10 +20,14 @@ export function BoardPage() {
 
   useEffect(() => {
     if (!boardId) return
-    boardService.getBoard(boardId).then((found) => {
-      if (found) setBoard(found)
-      else setNotFound(true)
-    })
+    return boardService.watchBoard(
+      boardId,
+      (found) => {
+        setBoard(found)
+        setNotFound(found === null)
+      },
+      (e) => setError(toErrorMessage(e)),
+    )
   }, [boardId])
 
   // 다른 사람이 남긴 메시지도 새로고침 없이 바로 반영되도록 실시간 구독
@@ -81,7 +85,7 @@ export function BoardPage() {
       <BoardHeader board={board} />
 
       {!isRevealed && (
-        <SealedBanner messageCount={messages.length} remainingMs={revealTime - Date.now()} />
+        <SealedBanner messageCount={board.messageCount} remainingMs={revealTime - Date.now()} />
       )}
 
       <div className="messages">

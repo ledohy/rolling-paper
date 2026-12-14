@@ -49,6 +49,14 @@ export class BoardService {
     return this.boards.get(boardId)
   }
 
+  watchBoard(
+    boardId: string,
+    onChange: (board: Board | null) => void,
+    onError: (error: Error) => void,
+  ) {
+    return this.boards.subscribe(boardId, onChange, onError)
+  }
+
   listMyBoards(user: CurrentUser) {
     return this.boards.listByOwner(user.uid)
   }
@@ -88,6 +96,8 @@ export class BoardService {
     if (!user) throw new ServiceError('unauthenticated', '로그인하면 메시지를 남길 수 있어요.')
     if (this.isRevealed(board))
       throw new ServiceError('closed', '이미 공개된 롤링페이퍼에는 메시지를 남길 수 없어요.')
+    if (board.status === 'archived')
+      throw new ServiceError('closed', '보관된 롤링페이퍼에는 메시지를 남길 수 없어요.')
 
     const content = input.content.trim()
     if (content.length === 0) throw new ServiceError('invalid', '메시지를 입력해주세요.')

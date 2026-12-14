@@ -138,6 +138,8 @@ describe('isRevealed', () => {
         title: 't',
         recipientName: 'r',
         revealAt: null,
+        messageCount: 0,
+        status: 'active',
         createdAt: null,
       }),
     ).toBe(false)

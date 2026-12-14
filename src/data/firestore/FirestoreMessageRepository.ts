@@ -1,15 +1,15 @@
 import {
   collection,
-  deleteDoc,
   doc,
   getDoc,
   getDocs,
+  increment,
   onSnapshot,
   orderBy,
   query,
   serverTimestamp,
-  setDoc,
   updateDoc,
+  writeBatch,
   type Firestore,
 } from 'firebase/firestore'
 import type { Message } from '@/domain/message'
@@ -58,10 +58,14 @@ export class FirestoreMessageRepository implements MessageRepository {
 
   async add(boardId: string, input: NewMessage): Promise<string> {
     // 문서 id = 작성자 uid → 같은 사람이 두 번 쓰면 같은 문서를 가리킨다
-    await setDoc(doc(this.messages(boardId), input.authorId), {
+    // 메시지 저장과 보드의 메시지 수 +1을 한 번에(원자적으로) 처리한다
+    const batch = writeBatch(this.db)
+    batch.set(doc(this.messages(boardId), input.authorId), {
       ...input,
       createdAt: serverTimestamp(),
     })
+    batch.update(doc(this.db, 'boards', boardId), { messageCount: increment(1) })
+    await batch.commit()
     return input.authorId
   }
 
@@ -73,6 +77,9 @@ export class FirestoreMessageRepository implements MessageRepository {
   }
 
   async remove(boardId: string, messageId: string): Promise<void> {
-    await deleteDoc(doc(this.messages(boardId), messageId))
+    const batch = writeBatch(this.db)
+    batch.delete(doc(this.messages(boardId), messageId))
+    batch.update(doc(this.db, 'boards', boardId), { messageCount: increment(-1) })
+    await batch.commit()
   }
 }
