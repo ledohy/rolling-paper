@@ -3,7 +3,14 @@ import type { BoardRepository } from './BoardRepository'
 import type { MessageRepository } from './MessageRepository'
 import { FirestoreBoardRepository } from './firestore/FirestoreBoardRepository'
 import { FirestoreMessageRepository } from './firestore/FirestoreMessageRepository'
+import { RetryingMessageRepository } from './decorators/RetryingMessageRepository'
+import { LoggingMessageRepository } from './decorators/LoggingMessageRepository'
 
 /** 앱에서 사용할 저장소 구현체를 한곳에서 정한다 */
 export const boardRepository: BoardRepository = new FirestoreBoardRepository(db)
-export const messageRepository: MessageRepository = new FirestoreMessageRepository(db)
+// Firestore 구현을 재시도 → 로그 순으로 감싼다. 화면·서비스는 감싸졌는지 알 필요가 없다.
+const firestoreMessages = new FirestoreMessageRepository(db)
+const retrying = new RetryingMessageRepository(firestoreMessages)
+export const messageRepository: MessageRepository = import.meta.env.DEV
+  ? new LoggingMessageRepository(retrying)
+  : retrying
