@@ -67,7 +67,8 @@ service cloud.firestore {
         && request.resource.data.messageCount == resource.data.messageCount
         && request.resource.data.createdAt == resource.data.createdAt
         && (
-          (!revealed(resource.data) && request.resource.data.revealAt > request.time)
+          // revealAt == request.time 은 '지금 바로 열기'(serverTimestamp)
+          (!revealed(resource.data) && request.resource.data.revealAt >= request.time)
           || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'layout'])
         );
 
