@@ -3,6 +3,8 @@ import { Header } from '@/components/Header'
 import { AuthGate } from '@/components/AuthGate'
 import { LegacyBoardRedirect } from '@/components/LegacyBoardRedirect'
 import { BoardPage } from '@/pages/BoardPage'
+import { CreateBoardPage } from '@/pages/CreateBoardPage'
+import { MyBoardsPage } from '@/pages/MyBoardsPage'
 import './App.css'
 
 function App() {
@@ -14,6 +16,8 @@ function App() {
           <AuthGate>
             <Routes>
               <Route path="/" element={<LegacyBoardRedirect />} />
+              <Route path="/new" element={<CreateBoardPage />} />
+              <Route path="/me" element={<MyBoardsPage />} />
               <Route path="/b/:boardId" element={<BoardPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

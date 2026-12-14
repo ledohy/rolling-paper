@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { useAuth } from '@/features/auth/useAuth'
 import { LoginPanel } from '@/features/auth/LoginPanel'
 
@@ -6,7 +7,9 @@ export function Header() {
 
   return (
     <header className="header">
-      <h1>롤링페이퍼</h1>
+      <h1>
+        <Link to="/">롤링페이퍼</Link>
+      </h1>
       {user ? (
         <div className="header-user">
           <span>{user.displayName ?? user.email}</span>
