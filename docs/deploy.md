@@ -1,5 +1,7 @@
 # JCloud 배포
 
+**배포 주소: http://s.jedutools.io:20151**
+
 프런트엔드 빌드 결과(`dist/`)를 JCloud 인스턴스의 nginx가 제공한다. 인증·데이터는 브라우저가 Firebase와 직접 통신한다.
 
 ## 1. 인스턴스 준비 (최초 1회)
