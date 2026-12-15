@@ -164,6 +164,15 @@ describe('보드 수정·삭제', () => {
     await assertFails(updateDoc(doc(as('alice'), 'boards', SEALED), { layout: 'circle' }))
   })
 
+  it('주최자는 공개 시각을 서버 시각(지금)으로 당겨 바로 열 수 있고, 과거로는 못 당긴다', async () => {
+    await assertFails(updateDoc(doc(as('alice'), 'boards', SEALED), { revealAt: past() }))
+    await assertFails(updateDoc(doc(as('bob'), 'boards', SEALED), { revealAt: serverTimestamp() }))
+    await assertSucceeds(
+      updateDoc(doc(as('alice'), 'boards', SEALED), { revealAt: serverTimestamp() }),
+    )
+    await assertSucceeds(getDocs(collection(guest(), 'boards', SEALED, 'messages')))
+  })
+
   it('보드는 주최자도 삭제할 수 없다', async () => {
     await assertFails(deleteDoc(doc(as('alice'), 'boards', SEALED)))
   })
@@ -268,6 +277,14 @@ describe('공개 전 메시지 쓰기', () => {
     await assertFails(
       updateDoc(doc(as('bob'), 'boards', SEALED, 'messages', 'bob'), { authorId: 'carol' }),
     )
+  })
+
+  it('메시지가 100개 찬 롤링페이퍼에는 쓸 수 없다', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore() as unknown as Firestore
+      await setDoc(doc(db, 'boards', 'full-board'), boardData(future(), { messageCount: 100 }))
+    })
+    await assertFails(writeMessageBatch(as('carol'), 'full-board', 'carol'))
   })
 
   it('보관된 롤링페이퍼에는 쓸 수 없다', async () => {

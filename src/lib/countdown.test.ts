@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatRemaining } from './countdown'
+import { formatDday, formatRemaining } from './countdown'
 
 const SEC = 1000
 const MIN = 60 * SEC
@@ -24,5 +24,14 @@ describe('formatRemaining', () => {
 
   it('숫자가 아니면 곧 열린다고 표시한다', () => {
     expect(formatRemaining(Number.NaN)).toBe('곧 열려요')
+  })
+})
+
+describe('formatDday', () => {
+  it('하루 이상 남으면 D-n, 하루 안이면 D-DAY, 지나면 OPEN', () => {
+    expect(formatDday(3 * DAY + HOUR)).toBe('D-3')
+    expect(formatDday(1 * DAY)).toBe('D-1')
+    expect(formatDday(5 * HOUR)).toBe('D-DAY')
+    expect(formatDday(0)).toBe('OPEN')
   })
 })

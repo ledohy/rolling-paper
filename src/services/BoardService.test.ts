@@ -16,6 +16,7 @@ let service: BoardService
 
 beforeEach(() => {
   boards = new InMemoryBoardRepository()
+  boards.now = () => now
   messages = new InMemoryMessageRepository()
   now = NOW
   service = new BoardService(boards, messages, () => now)
@@ -195,5 +196,72 @@ describe('changeLayout', () => {
     })
     await service.changeLayout(alice, board, 'scatter')
     expect((await boards.get(board.id))?.layout).toBe('scatter')
+  })
+})
+
+describe('setArchived', () => {
+  it('주최자만 보관할 수 있고, 보관하면 메시지를 남길 수 없다', async () => {
+    const board = await makeBoard()
+    await expect(service.setArchived(bob, board, true)).rejects.toMatchObject({
+      code: 'forbidden',
+    })
+    await service.setArchived(alice, board, true)
+    const archived = (await boards.get(board.id))!
+    expect(archived.status).toBe('archived')
+    await expect(
+      service.writeMessage(bob, archived, { content: '안녕', color: '#fff' }),
+    ).rejects.toMatchObject({ code: 'closed' })
+  })
+})
+
+describe('updateBoardInfo', () => {
+  it('주최자는 공개 전에 공개 시각을 미룰 수 있다', async () => {
+    const board = await makeBoard()
+    const postponed = new Date(LATER.getTime() + 24 * 60 * 60 * 1000)
+    await service.updateBoardInfo(alice, board, {
+      title: '생일 축하해',
+      recipientName: '동현',
+      revealAt: postponed,
+    })
+    expect((await boards.get(board.id))?.revealAt).toEqual(postponed)
+  })
+
+  it('주최자가 아니거나, 이미 공개됐거나, 과거로 당기면 거절', async () => {
+    const board = await makeBoard()
+    const input = { title: 't', recipientName: 'r', revealAt: LATER }
+    await expect(service.updateBoardInfo(bob, board, input)).rejects.toMatchObject({
+      code: 'forbidden',
+    })
+    await expect(
+      service.updateBoardInfo(alice, board, { ...input, revealAt: new Date(NOW.getTime() - 1) }),
+    ).rejects.toMatchObject({ code: 'invalid' })
+    now = LATER
+    await expect(service.updateBoardInfo(alice, board, input)).rejects.toMatchObject({
+      code: 'closed',
+    })
+  })
+})
+
+describe('메시지 수 제한', () => {
+  it('100개가 차면 더 남길 수 없다', async () => {
+    const board = await makeBoard()
+    await expect(
+      service.writeMessage(
+        bob,
+        { ...board, messageCount: 100 },
+        { content: '안녕', color: '#fff' },
+      ),
+    ).rejects.toMatchObject({ code: 'closed' })
+  })
+})
+
+describe('revealNow', () => {
+  it('주최자는 공개 전 롤링페이퍼를 지금 바로 열 수 있다', async () => {
+    const board = await makeBoard()
+    await expect(service.revealNow(bob, board)).rejects.toMatchObject({ code: 'forbidden' })
+    await service.revealNow(alice, board)
+    const opened = (await boards.get(board.id))!
+    expect(service.stateOf(opened).kind).toBe('revealed')
+    await expect(service.revealNow(alice, opened)).rejects.toMatchObject({ code: 'closed' })
   })
 })

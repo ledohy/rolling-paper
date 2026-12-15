@@ -67,7 +67,8 @@ service cloud.firestore {
         && request.resource.data.messageCount == resource.data.messageCount
         && request.resource.data.createdAt == resource.data.createdAt
         && (
-          (!revealed(resource.data) && request.resource.data.revealAt > request.time)
+          // revealAt == request.time 은 '지금 바로 열기'(serverTimestamp)
+          (!revealed(resource.data) && request.resource.data.revealAt >= request.time)
           || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'layout'])
         );
 
@@ -97,7 +98,7 @@ service cloud.firestore {
               || resource.data.authorId == uid()
               || get(boardPath(boardId)).data.ownerId == uid()));
 
-        // 한 사람당 한 메시지(id == uid), 공개 전·보관 전에만, 메시지 수 +1과 함께
+        // 한 사람당 한 메시지(id == uid), 공개 전·보관 전에만, 최대 100개, 메시지 수 +1과 함께
         allow create: if signedIn()
           && messageId == uid()
           && validMessage(request.resource.data)
@@ -105,6 +106,7 @@ service cloud.firestore {
           && request.resource.data.authorId == uid()
           && !revealed(get(boardPath(boardId)).data)
           && get(boardPath(boardId)).data.status == 'active'
+          && get(boardPath(boardId)).data.messageCount < 100
           && getAfter(boardPath(boardId)).data.messageCount
             == get(boardPath(boardId)).data.messageCount + 1;
 

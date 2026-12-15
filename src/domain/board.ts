@@ -1,5 +1,8 @@
 export type BoardStatus = 'active' | 'archived'
 
+/** 한 롤링페이퍼에 남길 수 있는 최대 메시지 수 (보안 규칙과 같은 값) */
+export const MAX_MESSAGES = 100
+
 export const LAYOUT_KINDS = ['grid', 'masonry', 'scatter'] as const
 export type LayoutKind = (typeof LAYOUT_KINDS)[number]
 

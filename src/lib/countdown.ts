@@ -28,3 +28,10 @@ export function formatRemaining(ms: number): string {
 
   return parts.length > 0 ? parts.join(' ') : '곧 열려요'
 }
+
+/** 남은 날짜 표시: 하루 이상이면 D-n, 하루 안이면 D-DAY */
+export function formatDday(ms: number): string {
+  if (!Number.isFinite(ms) || ms <= 0) return 'OPEN'
+  const days = Math.floor(ms / DAY)
+  return days >= 1 ? `D-${days}` : 'D-DAY'
+}

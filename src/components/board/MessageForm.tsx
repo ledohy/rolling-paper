@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import { FONT_KINDS, STICKERS, type FontKind, type MessageStyle } from '@/domain/message'
 import {
   CommandHistory,
@@ -25,13 +25,24 @@ type Props = {
 
 export function MessageForm({ onSubmit }: Props) {
   const [content, setContent] = useState('')
-  const history = useRef(new CommandHistory())
-  const [decoration, setDecoration] = useState<Decoration>(history.current.current)
+  // 편집 기록은 화면이 다시 그려져도 유지돼야 하므로 한 번만 만든다
+  const [history] = useState(() => new CommandHistory())
+  const [decoration, setDecoration] = useState<Decoration>(() => history.current)
   const [saving, setSaving] = useState(false)
 
-  const run = (command: EditorCommand) => setDecoration(history.current.run(command))
-  const undo = () => setDecoration(history.current.undo())
-  const redo = () => setDecoration(history.current.redo())
+  const run = (command: EditorCommand) => setDecoration(history.run(command))
+  const undo = () => setDecoration(history.undo())
+  const redo = () => setDecoration(history.redo())
+
+  // 꾸미기 되돌리기 단축키: ⌘/Ctrl+Shift+Z (⌘/Ctrl+Z는 글자 입력 되돌리기라 그대로 둔다)
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const mod = e.metaKey || e.ctrlKey
+    if (!mod || !e.shiftKey || e.key.toLowerCase() !== 'z') return
+    if (e.target instanceof HTMLTextAreaElement) return
+    e.preventDefault()
+    if (e.altKey) redo()
+    else undo()
+  }
 
   const submit = async () => {
     setSaving(true)
@@ -40,13 +51,13 @@ export function MessageForm({ onSubmit }: Props) {
     setSaving(false)
     if (ok) {
       setContent('')
-      history.current.reset()
-      setDecoration(history.current.current)
+      history.reset()
+      setDecoration(history.current)
     }
   }
 
   return (
-    <div className="write">
+    <div className="write" onKeyDown={onKeyDown}>
       <div
         className={`message preview font-${decoration.font}`}
         style={{ background: decoration.color }}
@@ -90,10 +101,20 @@ export function MessageForm({ onSubmit }: Props) {
           ))}
         </div>
         <div className="chip-row">
-          <button type="button" onClick={undo} disabled={!history.current.canUndo}>
+          <button
+            type="button"
+            onClick={undo}
+            disabled={!history.canUndo}
+            title="꾸미기 되돌리기 (⌘/Ctrl+Shift+Z)"
+          >
             ↶ 되돌리기
           </button>
-          <button type="button" onClick={redo} disabled={!history.current.canRedo}>
+          <button
+            type="button"
+            onClick={redo}
+            disabled={!history.canRedo}
+            title="꾸미기 다시 하기 (⌘/Ctrl+Shift+Alt+Z)"
+          >
             ↷ 다시 하기
           </button>
         </div>
