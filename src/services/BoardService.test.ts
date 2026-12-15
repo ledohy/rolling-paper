@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { InMemoryBoardRepository } from '@/data/memory/InMemoryBoardRepository'
 import { InMemoryMessageRepository } from '@/data/memory/InMemoryMessageRepository'
 import type { Board } from '@/domain/board'
-import { BoardService, type CurrentUser } from './BoardService'
+import { BoardService, displayNameOf, type CurrentUser } from './BoardService'
 
 const NOW = new Date('2026-12-14T12:00:00+09:00')
 const LATER = new Date('2026-12-25T18:00:00+09:00')
@@ -94,6 +94,15 @@ describe('writeMessage', () => {
       service.writeMessage(bob, board, { content: 'a'.repeat(501), color: '#fff' }),
     ).rejects.toMatchObject({ code: 'invalid' })
   })
+
+  it('한 사람은 한 롤링페이퍼에 메시지를 하나만 남길 수 있다', async () => {
+    const board = await makeBoard()
+    await service.writeMessage(bob, board, { content: '첫 번째', color: '#fff' })
+    await expect(
+      service.writeMessage(bob, board, { content: '두 번째', color: '#fff' }),
+    ).rejects.toMatchObject({ code: 'invalid' })
+    expect(await messages.list(board.id)).toHaveLength(1)
+  })
 })
 
 describe('editMessage / deleteMessage', () => {
@@ -129,8 +138,50 @@ describe('isRevealed', () => {
         title: 't',
         recipientName: 'r',
         revealAt: null,
+        messageCount: 0,
+        status: 'active',
         createdAt: null,
       }),
     ).toBe(false)
+  })
+})
+
+describe('watchMessages', () => {
+  async function collect(board: Board, user: CurrentUser | null) {
+    return new Promise<string[]>((resolve) => {
+      service.watchMessages(
+        board,
+        user,
+        (list) => resolve(list.map((m) => m.authorId)),
+        () => {},
+      )
+    })
+  }
+
+  it('공개 전: 참여자는 자기 메시지만, 비로그인은 아무것도 받지 않는다', async () => {
+    const board = await makeBoard()
+    await service.writeMessage(bob, board, { content: 'bob', color: '#fff' })
+    await service.writeMessage(alice, board, { content: 'alice', color: '#fff' })
+    const carol: CurrentUser = { uid: 'carol', displayName: 'C', email: null }
+    expect(await collect(board, bob)).toEqual(['bob'])
+    expect(await collect(board, carol)).toEqual([])
+    expect(await collect(board, null)).toEqual([])
+  })
+
+  it('공개 전에도 주최자는 전체를, 공개 후에는 누구나 전체를 받는다', async () => {
+    const board = await makeBoard()
+    await service.writeMessage(bob, board, { content: 'bob', color: '#fff' })
+    await service.writeMessage(alice, board, { content: 'alice', color: '#fff' })
+    expect(await collect(board, alice)).toHaveLength(2)
+    now = LATER
+    expect(await collect(board, null)).toHaveLength(2)
+  })
+})
+
+describe('displayNameOf', () => {
+  it('이름이 빈 문자열이어도 이메일 앞부분을 쓰고, 30자로 자른다', () => {
+    expect(displayNameOf({ uid: 'x', displayName: '  ', email: 'zoe@test.com' })).toBe('zoe')
+    expect(displayNameOf({ uid: 'x', displayName: null, email: null })).toBe('익명')
+    expect(displayNameOf({ uid: 'x', displayName: 'a'.repeat(40), email: null })).toHaveLength(30)
   })
 })

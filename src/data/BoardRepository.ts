@@ -14,5 +14,11 @@ export type NewBoard = {
 export interface BoardRepository {
   create(input: NewBoard): Promise<string>
   get(boardId: string): Promise<Board | null>
+  /** 보드가 바뀔 때마다(메시지 수 등) onChange 호출. 없는 보드면 null */
+  subscribe(
+    boardId: string,
+    onChange: (board: Board | null) => void,
+    onError: (error: Error) => void,
+  ): () => void
   listByOwner(ownerId: string): Promise<Board[]>
 }

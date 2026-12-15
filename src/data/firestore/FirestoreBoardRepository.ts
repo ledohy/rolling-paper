@@ -4,6 +4,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  onSnapshot,
   query,
   serverTimestamp,
   Timestamp,
@@ -31,6 +32,8 @@ export class FirestoreBoardRepository implements BoardRepository {
       title: input.title,
       recipientName: input.recipientName,
       revealAt: Timestamp.fromDate(input.revealAt),
+      messageCount: 0,
+      status: 'active',
       createdAt: serverTimestamp(),
     })
     return ref.id
@@ -39,6 +42,18 @@ export class FirestoreBoardRepository implements BoardRepository {
   async get(boardId: string): Promise<Board | null> {
     const snap = await getDoc(doc(this.boards(), boardId))
     return snap.exists() ? snap.data() : null
+  }
+
+  subscribe(
+    boardId: string,
+    onChange: (board: Board | null) => void,
+    onError: (error: Error) => void,
+  ) {
+    return onSnapshot(
+      doc(this.boards(), boardId),
+      (snap) => onChange(snap.exists() ? snap.data() : null),
+      onError,
+    )
   }
 
   async listByOwner(ownerId: string): Promise<Board[]> {

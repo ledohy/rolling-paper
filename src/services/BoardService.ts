@@ -21,6 +21,12 @@ export type WriteMessageInput = {
   color: string
 }
 
+/** 보안 규칙상 작성자명은 1~30자: 비어 있으면 이메일 앞부분, 그것도 없으면 '익명' */
+export function displayNameOf(user: CurrentUser): string {
+  const name = user.displayName?.trim() || user.email?.split('@')[0] || '익명'
+  return name.slice(0, 30)
+}
+
 /**
  * Facade: 화면은 이 클래스의 메서드 하나만 호출하면 된다.
  * 로그인 확인, 입력 검사, 공개 여부·작성자 권한 확인, 저장소 호출 순서를 여기서 조율한다.
@@ -49,6 +55,14 @@ export class BoardService {
     return this.boards.get(boardId)
   }
 
+  watchBoard(
+    boardId: string,
+    onChange: (board: Board | null) => void,
+    onError: (error: Error) => void,
+  ) {
+    return this.boards.subscribe(boardId, onChange, onError)
+  }
+
   listMyBoards(user: CurrentUser) {
     return this.boards.listByOwner(user.uid)
   }
@@ -57,12 +71,26 @@ export class BoardService {
     return this.messages.list(boardId)
   }
 
+  /**
+   * 누가 어떤 메시지를 읽을 수 있는지 정해서 구독한다.
+   * - 공개 후, 또는 주최자: 전체
+   * - 공개 전 참여자: 내가 쓴 메시지만 (서버에도 그 범위만 요청)
+   * - 공개 전 비로그인: 아무것도 받지 않는다
+   */
   watchMessages(
-    boardId: string,
+    board: Board,
+    user: CurrentUser | null,
     onChange: (messages: Message[]) => void,
     onError: (error: Error) => void,
-  ) {
-    return this.messages.subscribe(boardId, onChange, onError)
+  ): () => void {
+    if (this.isRevealed(board) || (user && board.ownerId === user.uid)) {
+      return this.messages.subscribe(board.id, {}, onChange, onError)
+    }
+    if (user) {
+      return this.messages.subscribe(board.id, { authorId: user.uid }, onChange, onError)
+    }
+    onChange([])
+    return () => {}
   }
 
   async createBoard(user: CurrentUser | null, input: CreateBoardInput): Promise<string> {
@@ -88,14 +116,20 @@ export class BoardService {
     if (!user) throw new ServiceError('unauthenticated', '로그인하면 메시지를 남길 수 있어요.')
     if (this.isRevealed(board))
       throw new ServiceError('closed', '이미 공개된 롤링페이퍼에는 메시지를 남길 수 없어요.')
+    if (board.status === 'archived')
+      throw new ServiceError('closed', '보관된 롤링페이퍼에는 메시지를 남길 수 없어요.')
 
     const content = input.content.trim()
     if (content.length === 0) throw new ServiceError('invalid', '메시지를 입력해주세요.')
     if (content.length > 500) throw new ServiceError('invalid', '메시지는 500자까지 쓸 수 있어요.')
 
+    // 롤링페이퍼는 한 사람이 한 칸: 이미 남겼다면 새로 쓰지 않고 수정하도록 안내
+    if (await this.messages.getMine(board.id, user.uid))
+      throw new ServiceError('invalid', '이미 메시지를 남겼어요. 내 메시지를 수정해주세요.')
+
     return this.messages.add(board.id, {
       authorId: user.uid,
-      authorName: user.displayName ?? user.email?.split('@')[0] ?? '익명',
+      authorName: displayNameOf(user),
       content,
       color: input.color,
     })

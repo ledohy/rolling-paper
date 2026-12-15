@@ -28,6 +28,10 @@ function toText(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback
 }
 
+function toCount(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0
+}
+
 export function boardFromData(id: string, data: DocumentData): Board {
   return {
     id,
@@ -35,6 +39,8 @@ export function boardFromData(id: string, data: DocumentData): Board {
     title: toText(data.title, '제목 없음'),
     recipientName: toText(data.recipientName),
     revealAt: toDate(data.revealAt),
+    messageCount: toCount(data.messageCount),
+    status: data.status === 'archived' ? 'archived' : 'active',
     createdAt: toDate(data.createdAt),
   }
 }
@@ -58,6 +64,8 @@ export const boardConverter: FirestoreDataConverter<Board> = {
       title: board.title,
       recipientName: board.recipientName,
       revealAt: board.revealAt instanceof Date ? Timestamp.fromDate(board.revealAt) : null,
+      messageCount: board.messageCount,
+      status: board.status,
     }
   },
   fromFirestore(snapshot: QueryDocumentSnapshot, options?: SnapshotOptions) {

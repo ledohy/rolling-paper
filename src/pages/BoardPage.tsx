@@ -20,17 +20,25 @@ export function BoardPage() {
 
   useEffect(() => {
     if (!boardId) return
-    boardService.getBoard(boardId).then((found) => {
-      if (found) setBoard(found)
-      else setNotFound(true)
-    })
+    return boardService.watchBoard(
+      boardId,
+      (found) => {
+        setBoard(found)
+        setNotFound(found === null)
+      },
+      (e) => setError(toErrorMessage(e)),
+    )
   }, [boardId])
 
-  // 다른 사람이 남긴 메시지도 새로고침 없이 바로 반영되도록 실시간 구독
+  const isRevealed = board ? boardService.isRevealed(board) : false
+
+  // 읽을 수 있는 범위의 메시지만 실시간 구독 (공개 전 참여자는 내 메시지만)
   useEffect(() => {
-    if (!boardId) return
-    return boardService.watchMessages(boardId, setMessages, (e) => setError(toErrorMessage(e)))
-  }, [boardId])
+    if (!board) return
+    return boardService.watchMessages(board, user, setMessages, (e) => setError(toErrorMessage(e)))
+    // board 객체는 메시지 수가 바뀔 때마다 새로 오므로 범위를 바꾸는 값만 의존한다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [board?.id, board?.ownerId, user, isRevealed])
 
   /** 실패하면 안내 문구를 보여주고 false, 성공하면 true */
   const run = async (action: () => Promise<unknown>) => {
@@ -57,7 +65,6 @@ export function BoardPage() {
     await run(() => boardService.deleteMessage(user, board, m))
   }
 
-  const isRevealed = board ? boardService.isRevealed(board) : false
   const revealTime = board?.revealAt?.getTime() ?? Number.POSITIVE_INFINITY
 
   const writeMessage = async (input: { content: string; color: string }) => {
@@ -81,21 +88,19 @@ export function BoardPage() {
       <BoardHeader board={board} />
 
       {!isRevealed && (
-        <SealedBanner messageCount={messages.length} remainingMs={revealTime - Date.now()} />
+        <SealedBanner messageCount={board.messageCount} remainingMs={revealTime - Date.now()} />
       )}
 
       <div className="messages">
-        {messages
-          .filter((m) => isRevealed || m.authorId === user?.uid)
-          .map((m) => (
-            <MessageCard
-              key={m.id}
-              message={m}
-              editable={m.authorId === user?.uid}
-              onEdit={editMessage}
-              onDelete={removeMessage}
-            />
-          ))}
+        {messages.map((m) => (
+          <MessageCard
+            key={m.id}
+            message={m}
+            editable={m.authorId === user?.uid}
+            onEdit={editMessage}
+            onDelete={removeMessage}
+          />
+        ))}
       </div>
 
       {user ? <MessageForm onSubmit={writeMessage} /> : <p>로그인하면 메시지를 남길 수 있어요.</p>}
