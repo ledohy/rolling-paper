@@ -1,0 +1,136 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { InMemoryBoardRepository } from '@/data/memory/InMemoryBoardRepository'
+import { InMemoryMessageRepository } from '@/data/memory/InMemoryMessageRepository'
+import type { Board } from '@/domain/board'
+import { BoardService, type CurrentUser } from './BoardService'
+
+const NOW = new Date('2026-12-14T12:00:00+09:00')
+const LATER = new Date('2026-12-25T18:00:00+09:00')
+const alice: CurrentUser = { uid: 'alice', displayName: '앨리스', email: 'a@test.com' }
+const bob: CurrentUser = { uid: 'bob', displayName: null, email: 'bob@test.com' }
+
+let boards: InMemoryBoardRepository
+let messages: InMemoryMessageRepository
+let now: Date
+let service: BoardService
+
+beforeEach(() => {
+  boards = new InMemoryBoardRepository()
+  messages = new InMemoryMessageRepository()
+  now = NOW
+  service = new BoardService(boards, messages, () => now)
+})
+
+async function makeBoard(): Promise<Board> {
+  const id = await service.createBoard(alice, {
+    title: '생일 축하해',
+    recipientName: '동현',
+    revealAt: LATER,
+  })
+  return (await boards.get(id))!
+}
+
+describe('createBoard', () => {
+  it('앞뒤 공백을 지우고 저장한다', async () => {
+    const id = await service.createBoard(alice, {
+      title: '  생일 축하해 ',
+      recipientName: ' 동현',
+      revealAt: LATER,
+    })
+    expect((await boards.get(id))?.title).toBe('생일 축하해')
+  })
+
+  it('로그인하지 않으면 거절한다', async () => {
+    await expect(
+      service.createBoard(null, { title: 't', recipientName: 'r', revealAt: LATER }),
+    ).rejects.toMatchObject({ code: 'unauthenticated' })
+  })
+
+  it('공개 시각이 없거나 지금 이전이면 거절한다', async () => {
+    await expect(
+      service.createBoard(alice, { title: 't', recipientName: 'r', revealAt: null }),
+    ).rejects.toMatchObject({ code: 'invalid' })
+    await expect(
+      service.createBoard(alice, {
+        title: 't',
+        recipientName: 'r',
+        revealAt: new Date(NOW.getTime() - 1),
+      }),
+    ).rejects.toMatchObject({ code: 'invalid' })
+  })
+
+  it('제목이 비었거나 40자를 넘으면 거절한다', async () => {
+    await expect(
+      service.createBoard(alice, { title: '   ', recipientName: 'r', revealAt: LATER }),
+    ).rejects.toMatchObject({ code: 'invalid' })
+    await expect(
+      service.createBoard(alice, { title: 'a'.repeat(41), recipientName: 'r', revealAt: LATER }),
+    ).rejects.toMatchObject({ code: 'invalid' })
+  })
+})
+
+describe('writeMessage', () => {
+  it('공개 전에는 메시지를 남길 수 있고, 이름이 없으면 이메일 앞부분을 쓴다', async () => {
+    const board = await makeBoard()
+    await service.writeMessage(bob, board, { content: '축하해!', color: '#fff' })
+    const [saved] = await messages.list(board.id)
+    expect(saved?.authorName).toBe('bob')
+  })
+
+  it('공개된 뒤에는 남길 수 없다', async () => {
+    const board = await makeBoard()
+    now = LATER
+    await expect(
+      service.writeMessage(bob, board, { content: '늦었다', color: '#fff' }),
+    ).rejects.toMatchObject({ code: 'closed' })
+  })
+
+  it('빈 메시지와 500자 초과는 거절한다', async () => {
+    const board = await makeBoard()
+    await expect(
+      service.writeMessage(bob, board, { content: '  ', color: '#fff' }),
+    ).rejects.toMatchObject({ code: 'invalid' })
+    await expect(
+      service.writeMessage(bob, board, { content: 'a'.repeat(501), color: '#fff' }),
+    ).rejects.toMatchObject({ code: 'invalid' })
+  })
+})
+
+describe('editMessage / deleteMessage', () => {
+  it('작성자가 아니면 수정·삭제할 수 없다', async () => {
+    const board = await makeBoard()
+    await service.writeMessage(bob, board, { content: '원본', color: '#fff' })
+    const [message] = await messages.list(board.id)
+    await expect(
+      service.editMessage(alice, board, message!, { content: '바꿈' }),
+    ).rejects.toMatchObject({ code: 'forbidden' })
+    await expect(service.deleteMessage(alice, board, message!)).rejects.toMatchObject({
+      code: 'forbidden',
+    })
+  })
+
+  it('공개된 뒤에는 작성자도 바꿀 수 없다', async () => {
+    const board = await makeBoard()
+    await service.writeMessage(bob, board, { content: '원본', color: '#fff' })
+    const [message] = await messages.list(board.id)
+    now = LATER
+    await expect(
+      service.editMessage(bob, board, message!, { content: '바꿈' }),
+    ).rejects.toMatchObject({ code: 'closed' })
+  })
+})
+
+describe('isRevealed', () => {
+  it('공개 시각을 알 수 없으면 열지 않는다', () => {
+    expect(
+      service.isRevealed({
+        id: 'x',
+        ownerId: 'a',
+        title: 't',
+        recipientName: 'r',
+        revealAt: null,
+        createdAt: null,
+      }),
+    ).toBe(false)
+  })
+})

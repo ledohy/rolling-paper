@@ -1,0 +1,48 @@
+import {
+  addDoc,
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  serverTimestamp,
+  Timestamp,
+  where,
+  type Firestore,
+} from 'firebase/firestore'
+import type { Board } from '@/domain/board'
+import type { BoardRepository, NewBoard } from '@/data/BoardRepository'
+import { boardConverter } from './converters'
+
+export class FirestoreBoardRepository implements BoardRepository {
+  private readonly db: Firestore
+
+  constructor(db: Firestore) {
+    this.db = db
+  }
+
+  private boards() {
+    return collection(this.db, 'boards').withConverter(boardConverter)
+  }
+
+  async create(input: NewBoard): Promise<string> {
+    const ref = await addDoc(collection(this.db, 'boards'), {
+      ownerId: input.ownerId,
+      title: input.title,
+      recipientName: input.recipientName,
+      revealAt: Timestamp.fromDate(input.revealAt),
+      createdAt: serverTimestamp(),
+    })
+    return ref.id
+  }
+
+  async get(boardId: string): Promise<Board | null> {
+    const snap = await getDoc(doc(this.boards(), boardId))
+    return snap.exists() ? snap.data() : null
+  }
+
+  async listByOwner(ownerId: string): Promise<Board[]> {
+    const snap = await getDocs(query(this.boards(), where('ownerId', '==', ownerId)))
+    return snap.docs.map((d) => d.data())
+  }
+}
