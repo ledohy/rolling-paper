@@ -5,10 +5,15 @@ import type { Board } from '@/domain/board'
 import type { Message } from '@/domain/message'
 import { boardService } from '@/services'
 import { toErrorMessage } from '@/lib/errorMessage'
+import { useNow } from '@/lib/useNow'
+import { boardStateOf } from '@/domain/boardState'
+import { layoutOf } from '@/features/layout/layoutStrategies'
+import { LayoutPicker } from '@/components/board/LayoutPicker'
+import type { LayoutKind } from '@/domain/board'
 import { BoardHeader } from '@/components/board/BoardHeader'
 import { SealedBanner } from '@/components/board/SealedBanner'
 import { MessageCard } from '@/components/board/MessageCard'
-import { MessageForm } from '@/components/board/MessageForm'
+import { MessageForm, type MessageInput } from '@/components/board/MessageForm'
 
 export function BoardPage() {
   const { boardId } = useParams()
@@ -30,7 +35,10 @@ export function BoardPage() {
     )
   }, [boardId])
 
-  const isRevealed = board ? boardService.isRevealed(board) : false
+  // 시계를 구독해 공개 시각이 지나는 순간 상태가 바뀌고, 메시지 구독 범위도 다시 정해진다
+  const now = useNow()
+  const state = board ? boardStateOf(board, now) : null
+  const isRevealed = state?.kind === 'revealed'
 
   // 읽을 수 있는 범위의 메시지만 실시간 구독 (공개 전 참여자는 내 메시지만)
   useEffect(() => {
@@ -65,9 +73,15 @@ export function BoardPage() {
     await run(() => boardService.deleteMessage(user, board, m))
   }
 
+  const layout = layoutOf(board?.layout)
   const revealTime = board?.revealAt?.getTime() ?? Number.POSITIVE_INFINITY
 
-  const writeMessage = async (input: { content: string; color: string }) => {
+  const changeLayout = async (next: LayoutKind) => {
+    if (!board) return
+    await run(() => boardService.changeLayout(user, board, next))
+  }
+
+  const writeMessage = async (input: MessageInput) => {
     if (!board) return false
     return run(() => boardService.writeMessage(user, board, input))
   }
@@ -87,14 +101,24 @@ export function BoardPage() {
       {error && <p className="error">{error}</p>}
       <BoardHeader board={board} />
 
-      {!isRevealed && (
-        <SealedBanner messageCount={board.messageCount} remainingMs={revealTime - Date.now()} />
+      <span className={`badge badge-${state?.kind}`}>{state?.label}</span>
+
+      {state?.kind === 'sealed' && (
+        <SealedBanner messageCount={board.messageCount} remainingMs={revealTime - now.getTime()} />
       )}
 
-      <div className="messages">
-        {messages.map((m) => (
+      {user?.uid === board.ownerId && (
+        <details className="owner-tools">
+          <summary>주최자 메뉴 · 카드 배치 바꾸기</summary>
+          <LayoutPicker value={board.layout} onChange={changeLayout} />
+        </details>
+      )}
+
+      <div className={`messages ${layout.containerClass}`}>
+        {messages.map((m, i) => (
           <MessageCard
             key={m.id}
+            style={layout.cardStyle(m, i)}
             message={m}
             editable={m.authorId === user?.uid}
             onEdit={editMessage}
@@ -103,7 +127,13 @@ export function BoardPage() {
         ))}
       </div>
 
-      {user ? <MessageForm onSubmit={writeMessage} /> : <p>로그인하면 메시지를 남길 수 있어요.</p>}
+      {!state?.canWrite() ? (
+        <p className="center-muted">{state?.closedReason()}</p>
+      ) : user ? (
+        <MessageForm onSubmit={writeMessage} />
+      ) : (
+        <p className="center-muted">로그인하면 메시지를 남길 수 있어요.</p>
+      )}
     </section>
   )
 }

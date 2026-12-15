@@ -30,6 +30,7 @@ describe('boardFromData', () => {
       revealAt: null,
       messageCount: 0,
       status: 'active',
+      layout: 'grid',
       createdAt: null,
     })
   })
@@ -41,5 +42,6 @@ describe('messageFromData', () => {
     expect(message.color).toBe('#fff6d6')
     expect(message.authorName).toBe('익명')
     expect(message.boardId).toBe('b1')
+    expect(message.style).toEqual({ font: 'default', sticker: null })
   })
 })

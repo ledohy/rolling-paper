@@ -1,8 +1,15 @@
-import type { Board } from '@/domain/board'
-import type { Message } from '@/domain/message'
+import type { Board, LayoutKind } from '@/domain/board'
+import { boardStateOf, type BoardState } from '@/domain/boardState'
+import { DEFAULT_MESSAGE_STYLE, type Message, type MessageStyle } from '@/domain/message'
 import type { BoardRepository } from '@/data/BoardRepository'
 import type { MessagePatch, MessageRepository } from '@/data/MessageRepository'
 import { ServiceError } from './ServiceError'
+import {
+  boardTitleRules,
+  messageContentRules,
+  recipientRules,
+  revealRules,
+} from '@/domain/validation/rules'
 
 export type CurrentUser = {
   uid: string
@@ -14,11 +21,13 @@ export type CreateBoardInput = {
   title: string
   recipientName: string
   revealAt: Date | null
+  layout?: LayoutKind
 }
 
 export type WriteMessageInput = {
   content: string
   color: string
+  style?: MessageStyle
 }
 
 /** 보안 규칙상 작성자명은 1~30자: 비어 있으면 이메일 앞부분, 그것도 없으면 '익명' */
@@ -46,9 +55,12 @@ export class BoardService {
     this.now = now
   }
 
+  stateOf(board: Board): BoardState {
+    return boardStateOf(board, this.now())
+  }
+
   isRevealed(board: Board): boolean {
-    if (!board.revealAt) return false
-    return this.now().getTime() >= board.revealAt.getTime()
+    return this.stateOf(board).readableScope(board, null) === 'all'
   }
 
   getBoard(boardId: string) {
@@ -83,12 +95,10 @@ export class BoardService {
     onChange: (messages: Message[]) => void,
     onError: (error: Error) => void,
   ): () => void {
-    if (this.isRevealed(board) || (user && board.ownerId === user.uid)) {
-      return this.messages.subscribe(board.id, {}, onChange, onError)
-    }
-    if (user) {
+    const scope = this.stateOf(board).readableScope(board, user)
+    if (scope === 'all') return this.messages.subscribe(board.id, {}, onChange, onError)
+    if (scope === 'mine' && user)
       return this.messages.subscribe(board.id, { authorId: user.uid }, onChange, onError)
-    }
     onChange([])
     return () => {}
   }
@@ -96,32 +106,38 @@ export class BoardService {
   async createBoard(user: CurrentUser | null, input: CreateBoardInput): Promise<string> {
     if (!user) throw new ServiceError('unauthenticated', '로그인이 필요해요.')
 
+    const problem =
+      boardTitleRules().validate(input.title) ??
+      recipientRules().validate(input.recipientName) ??
+      revealRules().validate({ revealAt: input.revealAt, now: this.now() })
+    if (problem) throw new ServiceError('invalid', problem)
+
     const title = input.title.trim()
     const recipientName = input.recipientName.trim()
-    if (title.length === 0) throw new ServiceError('invalid', '제목을 입력해주세요.')
-    if (title.length > 40) throw new ServiceError('invalid', '제목은 40자까지 쓸 수 있어요.')
-    if (recipientName.length === 0)
-      throw new ServiceError('invalid', '받는 사람 이름을 입력해주세요.')
-    if (recipientName.length > 20)
-      throw new ServiceError('invalid', '받는 사람 이름은 20자까지 쓸 수 있어요.')
-    if (!input.revealAt || Number.isNaN(input.revealAt.getTime()))
-      throw new ServiceError('invalid', '공개 시각을 선택해주세요.')
-    if (input.revealAt.getTime() <= this.now().getTime())
-      throw new ServiceError('invalid', '공개 시각은 지금 이후여야 해요.')
+    const revealAt = input.revealAt as Date
+    return this.boards.create({
+      ownerId: user.uid,
+      title,
+      recipientName,
+      revealAt,
+      layout: input.layout ?? 'grid',
+    })
+  }
 
-    return this.boards.create({ ownerId: user.uid, title, recipientName, revealAt: input.revealAt })
+  async changeLayout(user: CurrentUser | null, board: Board, layout: LayoutKind) {
+    if (!user || user.uid !== board.ownerId)
+      throw new ServiceError('forbidden', '주최자만 배치를 바꿀 수 있어요.')
+    await this.boards.update(board.id, { layout })
   }
 
   async writeMessage(user: CurrentUser | null, board: Board, input: WriteMessageInput) {
     if (!user) throw new ServiceError('unauthenticated', '로그인하면 메시지를 남길 수 있어요.')
-    if (this.isRevealed(board))
-      throw new ServiceError('closed', '이미 공개된 롤링페이퍼에는 메시지를 남길 수 없어요.')
-    if (board.status === 'archived')
-      throw new ServiceError('closed', '보관된 롤링페이퍼에는 메시지를 남길 수 없어요.')
+    const state = this.stateOf(board)
+    if (!state.canWrite()) throw new ServiceError('closed', state.closedReason() ?? '')
 
+    const problem = messageContentRules().validate(input.content)
+    if (problem) throw new ServiceError('invalid', problem)
     const content = input.content.trim()
-    if (content.length === 0) throw new ServiceError('invalid', '메시지를 입력해주세요.')
-    if (content.length > 500) throw new ServiceError('invalid', '메시지는 500자까지 쓸 수 있어요.')
 
     // 롤링페이퍼는 한 사람이 한 칸: 이미 남겼다면 새로 쓰지 않고 수정하도록 안내
     if (await this.messages.getMine(board.id, user.uid))
@@ -132,17 +148,16 @@ export class BoardService {
       authorName: displayNameOf(user),
       content,
       color: input.color,
+      style: input.style ?? DEFAULT_MESSAGE_STYLE,
     })
   }
 
   async editMessage(user: CurrentUser | null, board: Board, message: Message, patch: MessagePatch) {
     this.assertCanChange(user, board, message)
     if (patch.content !== undefined) {
-      const content = patch.content.trim()
-      if (content.length === 0) throw new ServiceError('invalid', '메시지를 입력해주세요.')
-      if (content.length > 500)
-        throw new ServiceError('invalid', '메시지는 500자까지 쓸 수 있어요.')
-      patch = { ...patch, content }
+      const problem = messageContentRules().validate(patch.content)
+      if (problem) throw new ServiceError('invalid', problem)
+      patch = { ...patch, content: patch.content.trim() }
     }
     await this.messages.update(board.id, message.id, patch)
   }
@@ -156,7 +171,7 @@ export class BoardService {
     if (!user) throw new ServiceError('unauthenticated', '로그인이 필요해요.')
     if (message.authorId !== user.uid)
       throw new ServiceError('forbidden', '내가 쓴 메시지만 바꿀 수 있어요.')
-    if (this.isRevealed(board))
-      throw new ServiceError('closed', '공개된 뒤에는 메시지를 바꿀 수 없어요.')
+    const state = this.stateOf(board)
+    if (!state.canChangeMessage()) throw new ServiceError('closed', state.closedReason() ?? '')
   }
 }

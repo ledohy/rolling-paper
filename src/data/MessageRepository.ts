@@ -1,13 +1,14 @@
-import type { Message } from '@/domain/message'
+import type { Message, MessageStyle } from '@/domain/message'
 
 export type NewMessage = {
   authorId: string
   authorName: string
   content: string
   color: string
+  style?: MessageStyle
 }
 
-export type MessagePatch = Partial<Pick<Message, 'content' | 'color'>>
+export type MessagePatch = Partial<Pick<Message, 'content' | 'color' | 'style'>>
 
 export type Unsubscribe = () => void
 

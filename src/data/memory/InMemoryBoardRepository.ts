@@ -1,5 +1,5 @@
 import type { Board } from '@/domain/board'
-import type { BoardRepository, NewBoard } from '@/data/BoardRepository'
+import type { BoardPatch, BoardRepository, NewBoard } from '@/data/BoardRepository'
 
 /** 테스트용 저장소: Firestore 없이 메모리에 보관한다 */
 export class InMemoryBoardRepository implements BoardRepository {
@@ -8,7 +8,14 @@ export class InMemoryBoardRepository implements BoardRepository {
 
   async create(input: NewBoard): Promise<string> {
     const id = `board-${++this.seq}`
-    this.boards.set(id, { id, ...input, messageCount: 0, status: 'active', createdAt: new Date() })
+    this.boards.set(id, {
+      id,
+      ...input,
+      messageCount: 0,
+      status: 'active',
+      layout: input.layout ?? 'grid',
+      createdAt: new Date(),
+    })
     return id
   }
 
@@ -23,5 +30,11 @@ export class InMemoryBoardRepository implements BoardRepository {
 
   async listByOwner(ownerId: string): Promise<Board[]> {
     return [...this.boards.values()].filter((b) => b.ownerId === ownerId)
+  }
+
+  async update(boardId: string, patch: BoardPatch): Promise<void> {
+    const found = this.boards.get(boardId)
+    if (!found) throw new Error('not-found')
+    this.boards.set(boardId, { ...found, ...patch })
   }
 }

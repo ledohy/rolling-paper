@@ -8,11 +8,12 @@ import {
   query,
   serverTimestamp,
   Timestamp,
+  updateDoc,
   where,
   type Firestore,
 } from 'firebase/firestore'
 import type { Board } from '@/domain/board'
-import type { BoardRepository, NewBoard } from '@/data/BoardRepository'
+import type { BoardPatch, BoardRepository, NewBoard } from '@/data/BoardRepository'
 import { boardConverter } from './converters'
 
 export class FirestoreBoardRepository implements BoardRepository {
@@ -34,6 +35,7 @@ export class FirestoreBoardRepository implements BoardRepository {
       revealAt: Timestamp.fromDate(input.revealAt),
       messageCount: 0,
       status: 'active',
+      layout: input.layout ?? 'grid',
       createdAt: serverTimestamp(),
     })
     return ref.id
@@ -59,5 +61,9 @@ export class FirestoreBoardRepository implements BoardRepository {
   async listByOwner(ownerId: string): Promise<Board[]> {
     const snap = await getDocs(query(this.boards(), where('ownerId', '==', ownerId)))
     return snap.docs.map((d) => d.data())
+  }
+
+  async update(boardId: string, patch: BoardPatch): Promise<void> {
+    await updateDoc(doc(this.db, 'boards', boardId), patch)
   }
 }

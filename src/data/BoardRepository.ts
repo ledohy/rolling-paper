@@ -1,11 +1,14 @@
-import type { Board } from '@/domain/board'
+import type { Board, LayoutKind } from '@/domain/board'
 
 export type NewBoard = {
   ownerId: string
   title: string
   recipientName: string
   revealAt: Date
+  layout?: LayoutKind
 }
+
+export type BoardPatch = Partial<Pick<Board, 'layout' | 'status'>>
 
 /**
  * Repository: 롤링페이퍼 데이터를 어디에 어떻게 저장하는지 감춘다.
@@ -21,4 +24,5 @@ export interface BoardRepository {
     onError: (error: Error) => void,
   ): () => void
   listByOwner(ownerId: string): Promise<Board[]>
+  update(boardId: string, patch: BoardPatch): Promise<void>
 }

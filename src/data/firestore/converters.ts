@@ -5,8 +5,14 @@ import {
   type QueryDocumentSnapshot,
   type SnapshotOptions,
 } from 'firebase/firestore'
-import type { Board } from '@/domain/board'
-import { DEFAULT_MESSAGE_COLOR, type Message } from '@/domain/message'
+import { LAYOUT_KINDS, type Board, type LayoutKind } from '@/domain/board'
+import {
+  DEFAULT_MESSAGE_COLOR,
+  FONT_KINDS,
+  type FontKind,
+  type Message,
+  type MessageStyle,
+} from '@/domain/message'
 
 /**
  * Adapter: Firestore에 저장된 값(Timestamp, 예전 문자열 날짜 등)을
@@ -41,8 +47,20 @@ export function boardFromData(id: string, data: DocumentData): Board {
     revealAt: toDate(data.revealAt),
     messageCount: toCount(data.messageCount),
     status: data.status === 'archived' ? 'archived' : 'active',
+    layout: (LAYOUT_KINDS as readonly string[]).includes(data.layout)
+      ? (data.layout as LayoutKind)
+      : 'grid',
     createdAt: toDate(data.createdAt),
   }
+}
+
+function toStyle(value: unknown): MessageStyle {
+  const raw = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>
+  const font = (FONT_KINDS as readonly string[]).includes(String(raw.font))
+    ? (raw.font as FontKind)
+    : 'default'
+  const sticker = typeof raw.sticker === 'string' && raw.sticker.length <= 8 ? raw.sticker : null
+  return { font, sticker }
 }
 
 export function messageFromData(id: string, boardId: string, data: DocumentData): Message {
@@ -53,6 +71,7 @@ export function messageFromData(id: string, boardId: string, data: DocumentData)
     authorName: toText(data.authorName, '익명'),
     content: toText(data.content),
     color: toText(data.color, DEFAULT_MESSAGE_COLOR),
+    style: toStyle(data.style),
     createdAt: toDate(data.createdAt),
   }
 }
@@ -66,6 +85,7 @@ export const boardConverter: FirestoreDataConverter<Board> = {
       revealAt: board.revealAt instanceof Date ? Timestamp.fromDate(board.revealAt) : null,
       messageCount: board.messageCount,
       status: board.status,
+      layout: board.layout,
     }
   },
   fromFirestore(snapshot: QueryDocumentSnapshot, options?: SnapshotOptions) {
@@ -81,6 +101,7 @@ export const messageConverter: FirestoreDataConverter<Message> = {
       authorName: message.authorName,
       content: message.content,
       color: message.color,
+      style: message.style,
     }
   },
   fromFirestore(snapshot: QueryDocumentSnapshot, options?: SnapshotOptions) {
